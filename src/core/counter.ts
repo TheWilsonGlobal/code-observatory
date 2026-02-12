@@ -1,0 +1,342 @@
+import * as vscode from 'vscode';
+import * as fs from 'fs';
+import * as path from 'path';
+import { FileCountResult, LanguageStats, SummaryStats, CountResult } from '../types';
+
+/**
+ * Get language ID from file path using VS Code's language detection
+ */
+export function getLanguageId(filePath: string, excludeLanguages: Set<string>): string | null {
+  const languageId = vscode.languages.match({ language: '*', pattern: `**/${path.basename(filePath)}` }, vscode.Uri.file(filePath));
+
+  if (!languageId) {
+    return null;
+  }
+
+  if (excludeLanguages.has(languageId)) {
+    return null;
+  }
+
+  return languageId;
+}
+
+/**
+ * Parse comment patterns for a language
+ */
+interface CommentPatterns {
+  singleLine?: string[];
+  multiLine?: { start: string; end: string }[];
+}
+
+const LANGUAGE_PATTERNS: Record<string, CommentPatterns> = {
+  javascript: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  typescript: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  python: {
+    singleLine: ['#'],
+    multiLine: [{ start: '"""', end: '"""' }, { start: "'''", end: "'''" }]
+  },
+  java: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  c: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  cpp: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  csharp: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  go: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  rust: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  php: {
+    singleLine: ['//', '#'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  ruby: {
+    singleLine: ['#']
+  },
+  shell: {
+    singleLine: ['#']
+  },
+  bash: {
+    singleLine: ['#']
+  },
+  html: {
+    multiLine: [{ start: '<!--', end: '-->' }]
+  },
+  xml: {
+    multiLine: [{ start: '<!--', end: '-->' }]
+  },
+  css: {
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  scss: {
+    singleLine: ['//'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  sql: {
+    singleLine: ['--'],
+    multiLine: [{ start: '/*', end: '*/' }]
+  },
+  yaml: {
+    singleLine: ['#']
+  },
+  json: {}, // JSON has no comments
+  markdown: {
+    // Markdown is special - HTML comments count
+    multiLine: [{ start: '<!--', end: '-->' }]
+  }
+};
+
+/**
+ * Get comment patterns for a language
+ */
+function getCommentPatterns(languageId: string): CommentPatterns {
+  return LANGUAGE_PATTERNS[languageId.toLowerCase()] || {};
+}
+
+/**
+ * Count lines in a single file
+ */
+export function countLinesInFile(filePath: string, languageId: string): FileCountResult {
+  const content = fs.readFileSync(filePath, 'utf8');
+  const lines = content.split(/\r?\n/);
+
+  let code = 0;
+  let comment = 0;
+  let blank = 0;
+
+  const patterns = getCommentPatterns(languageId);
+  const singleLinePrefixes = patterns.singleLine || [];
+  const multiLinePatterns = patterns.multiLine || [];
+
+  let inMultiLineComment = false;
+  let multiLineStartIndex = -1;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+
+    // Check for blank line
+    if (trimmed === '') {
+      blank++;
+      continue;
+    }
+
+    // Check if we're in a multi-line comment
+    if (inMultiLineComment) {
+      comment++;
+      const endIndex = trimmed.indexOf(multiLinePatterns[multiLineStartIndex].end);
+      if (endIndex !== -1) {
+        // Check if there's code after the comment ends
+        const afterComment = trimmed.slice(endIndex + multiLinePatterns[multiLineStartIndex].end.length).trim();
+        if (afterComment !== '') {
+          // Adjust: we counted as comment, but part is code
+          comment--;
+          code++;
+        }
+        inMultiLineComment = false;
+        multiLineStartIndex = -1;
+      }
+      continue;
+    }
+
+    // Check for multi-line comment start
+    for (let i = 0; i < multiLinePatterns.length; i++) {
+      const pattern = multiLinePatterns[i];
+      if (trimmed.startsWith(pattern.start)) {
+        comment++;
+        const afterStart = trimmed.slice(pattern.start.length);
+        const endPos = afterStart.indexOf(pattern.end);
+        if (endPos === -1) {
+          inMultiLineComment = true;
+          multiLineStartIndex = i;
+        } else {
+          // Multi-line comment ends on same line
+          const afterComment = afterStart.slice(endPos + pattern.end.length).trim();
+          if (afterComment !== '') {
+            comment--;
+            code++;
+          }
+        }
+        continue;
+      }
+    }
+
+    // If still in multi-line comment, we already handled it
+    if (inMultiLineComment) {
+      continue;
+    }
+
+    // Check for single-line comments
+    let isSingleLineComment = false;
+    for (const prefix of singleLinePrefixes) {
+      if (trimmed.startsWith(prefix)) {
+        comment++;
+        isSingleLineComment = true;
+        break;
+      }
+    }
+
+    if (!isSingleLineComment) {
+      code++;
+    }
+  }
+
+  return {
+    path: filePath,
+    languageId,
+    code,
+    comment,
+    blank,
+    total: lines.length
+  };
+}
+
+/**
+ * Aggregate file counts into language stats
+ */
+export function aggregateLanguageStats(fileResults: FileCountResult[]): LanguageStats[] {
+  const languageMap = new Map<string, LanguageStats>();
+
+  for (const result of fileResults) {
+    let stats = languageMap.get(result.languageId);
+
+    if (!stats) {
+      stats = {
+        language: result.languageId,
+        files: 0,
+        code: 0,
+        comment: 0,
+        blank: 0,
+        total: 0
+      };
+      languageMap.set(result.languageId, stats);
+    }
+
+    stats.files++;
+    stats.code += result.code;
+    stats.comment += result.comment;
+    stats.blank += result.blank;
+    stats.total += result.total;
+  }
+
+  return Array.from(languageMap.values()).sort((a, b) => b.code - a.code);
+}
+
+/**
+ * Calculate summary statistics
+ */
+export function calculateSummary(fileResults: FileCountResult[], languageStats: LanguageStats[]): SummaryStats {
+  return {
+    totalFiles: fileResults.length,
+    totalLines: languageStats.reduce((sum, lang) => sum + lang.total, 0),
+    codeLines: languageStats.reduce((sum, lang) => sum + lang.code, 0),
+    commentLines: languageStats.reduce((sum, lang) => sum + lang.comment, 0),
+    blankLines: languageStats.reduce((sum, lang) => sum + lang.blank, 0)
+  };
+}
+
+/**
+ * Create a complete count result
+ */
+export function createCountResult(targetPath: string, fileResults: FileCountResult[]): CountResult {
+  const languages = aggregateLanguageStats(fileResults);
+  const summary = calculateSummary(fileResults, languages);
+
+  return {
+    timestamp: new Date(),
+    path: targetPath,
+    summary,
+    languages
+  };
+}
+
+/**
+ * Sort language stats by column
+ */
+export function sortLanguageStats(stats: LanguageStats[], column: string, order: 'asc' | 'desc'): LanguageStats[] {
+  const sorted = [...stats];
+  sorted.sort((a, b) => {
+    let comparison = 0;
+
+    switch (column) {
+      case 'language':
+        comparison = a.language.localeCompare(b.language);
+        break;
+      case 'files':
+        comparison = a.files - b.files;
+        break;
+      case 'code':
+        comparison = a.code - b.code;
+        break;
+      case 'comment':
+        comparison = a.comment - b.comment;
+        break;
+      case 'blank':
+        comparison = a.blank - b.blank;
+        break;
+      case 'total':
+        comparison = a.total - b.total;
+        break;
+      default:
+        comparison = b.code - a.code;
+    }
+
+    return order === 'asc' ? comparison : -comparison;
+  });
+
+  return sorted;
+}
+
+/**
+ * Filter language stats
+ */
+export function filterLanguageStats(
+  stats: LanguageStats[],
+  options: {
+    languageFilter?: string;
+    minFiles?: number;
+    maxFiles?: number;
+    minCodeLines?: number;
+  }
+): LanguageStats[] {
+  return stats.filter(stat => {
+    if (options.languageFilter) {
+      const filter = options.languageFilter.toLowerCase();
+      if (!stat.language.toLowerCase().includes(filter)) {
+        return false;
+      }
+    }
+
+    if (options.minFiles !== undefined && stat.files < options.minFiles) {
+      return false;
+    }
+
+    if (options.maxFiles !== undefined && stat.files > options.maxFiles) {
+      return false;
+    }
+
+    if (options.minCodeLines !== undefined && stat.code < options.minCodeLines) {
+      return false;
+    }
+
+    return true;
+  });
+}

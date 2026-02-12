@@ -1,0 +1,218 @@
+{
+  "name": "code-observatory",
+  "displayName": "Code Observatory",
+  "description": "Analyze and visualize code statistics with sorting, filtering, and multiple export formats",
+  "version": "0.1.0",
+  "publisher": "your-publisher-name",
+  "author": {
+    "name": "Your Name"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/code-observatory"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/code-observatory/issues"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "code",
+    "count",
+    "lines",
+    "loc",
+    "statistics",
+    "metrics",
+    "dashboard",
+    "analytics"
+  ],
+  "activationEvents": [
+    "onCommand:codeObservatory.countWorkspace",
+    "onCommand:codeObservatory.countDirectory",
+    "onCommand:codeObservatory.showDashboard",
+    "onCommand:codeObservatory.toggleRealtime"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "codeObservatory.countWorkspace",
+        "title": "Count lines in workspace",
+        "category": "Code Observatory"
+      },
+      {
+        "command": "codeObservatory.countDirectory",
+        "title": "Count lines in directory",
+        "category": "Code Observatory"
+      },
+      {
+        "command": "codeObservatory.showDashboard",
+        "title": "Show Dashboard",
+        "category": "Code Observatory"
+      },
+      {
+        "command": "codeObservatory.exportMarkdown",
+        "title": "Export as Markdown",
+        "category": "Code Observatory"
+      },
+      {
+        "command": "codeObservatory.exportJSON",
+        "title": "Export as JSON",
+        "category": "Code Observatory"
+      },
+      {
+        "command": "codeObservatory.exportCSV",
+        "title": "Export as CSV",
+        "category": "Code Observatory"
+      },
+      {
+        "command": "codeObservatory.toggleRealtime",
+        "title": "Toggle Real-time Counter",
+        "category": "Code Observatory"
+      },
+      {
+        "command": "codeObservatory.saveSnapshot",
+        "title": "Save Snapshot",
+        "category": "Code Observatory"
+      },
+      {
+        "command": "codeObservatory.showHistory",
+        "title": "Show History",
+        "category": "Code Observatory"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "codeObservatory.countDirectory",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@10"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "codeObservatory.countDirectory",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Code Observatory",
+      "properties": {
+        "codeObservatory.useGitignore": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether to use .gitignore files for excluding files."
+        },
+        "codeObservatory.useFilesExclude": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether to use files.exclude setting for excluding files."
+        },
+        "codeObservatory.maxFindFiles": {
+          "type": "number",
+          "default": 10000,
+          "description": "Maximum number of files to search."
+        },
+        "codeObservatory.include": {
+          "type": "array",
+          "default": ["**/*"],
+          "description": "Configure glob patterns for including files and folders.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "codeObservatory.exclude": {
+          "type": "array",
+          "default": [
+            "**/node_modules/**",
+            "**/dist/**",
+            "**/build/**",
+            "**/.git/**",
+            "**/*.min.js",
+            "**/*.min.css",
+            "**/*.map"
+          ],
+          "description": "Configure glob patterns for excluding files and folders.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "codeObservatory.outputDirectory": {
+          "type": "string",
+          "default": ".code-observatory",
+          "description": "Directory path for outputting results."
+        },
+        "codeObservatory.defaultExportFormat": {
+          "type": "string",
+          "enum": ["markdown", "json", "csv"],
+          "default": "markdown",
+          "description": "Default export format."
+        },
+        "codeObservatory.defaultSortColumn": {
+          "type": "string",
+          "enum": ["language", "files", "code", "comment", "blank", "total"],
+          "default": "code",
+          "description": "Default column to sort by."
+        },
+        "codeObservatory.defaultSortOrder": {
+          "type": "string",
+          "enum": ["asc", "desc"],
+          "default": "desc",
+          "description": "Default sort order."
+        },
+        "codeObservatory.enableHistory": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable history tracking."
+        },
+        "codeObservatory.maxHistorySize": {
+          "type": "number",
+          "default": 50,
+          "description": "Maximum number of history entries to keep."
+        },
+        "codeObservatory.autoSaveHistory": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically save history after counting."
+        },
+        "codeObservatory.realtimeCounter.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable real-time counter for current file."
+        },
+        "codeObservatory.ignoreUnsupportedLanguages": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ignore files with unsupported languages."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile",
+    "lint": "eslint src --ext ts",
+    "lint:fix": "eslint src --ext ts --fix",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "test": "node ./out/test/runTest.js"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.80.0",
+    "@typescript-eslint/eslint-plugin": "^5.59.0",
+    "@typescript-eslint/parser": "^5.59.0",
+    "eslint": "^8.41.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.0.4"
+  }
+}
