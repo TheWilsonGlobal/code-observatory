@@ -1,9 +1,13 @@
 import * as vscode from 'vscode';
 import { ExtensionConfig, CountResult } from './types';
 import { DashboardWebviewProvider } from './providers/webviewProvider';
-import { HistoryManager, selectSnapshot, selectSnapshotsForCompare } from './storage/historyManager';
-import { handleCountWorkspace } from './commands/countWorkspace';
-import { handleCountDirectory } from './commands/countDirectory';
+import {
+  HistoryManager,
+  selectSnapshot,
+  selectSnapshotsForCompare
+} from './storage/historyManager';
+import { handleCountWorkspace as _handleCountWorkspace } from './commands/countWorkspace';
+import { handleCountDirectory as _handleCountDirectory } from './commands/countDirectory';
 import { toggleRealtimeCounter, initializeRealtimeCounter } from './commands/toggleRealtime';
 import { exportToMarkdown } from './exporters/markdown';
 import { exportToJSON } from './exporters/json';
@@ -35,8 +39,8 @@ function getConfig(): ExtensionConfig {
     ]),
     outputDirectory: config.get<string>('outputDirectory', '.code-observatory'),
     defaultExportFormat: config.get<'markdown' | 'json' | 'csv'>('defaultExportFormat', 'markdown'),
-    defaultSortColumn: config.get<string>('defaultSortColumn', 'code'),
-    defaultSortOrder: config.get<string>('defaultSortOrder', 'desc'),
+    defaultSortColumn: config.get<string>('defaultSortColumn', 'code') as 'code',
+    defaultSortOrder: config.get<string>('defaultSortOrder', 'desc') as 'desc',
     enableHistory: config.get<boolean>('enableHistory', true),
     maxHistorySize: config.get<number>('maxHistorySize', 50),
     autoSaveHistory: config.get<boolean>('autoSaveHistory', false),
@@ -79,7 +83,11 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
       const result = await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: 'Counting workspace...', cancellable: true },
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: 'Counting workspace...',
+          cancellable: true
+        },
         async (progress, token) => {
           const { countWorkspace } = await import('./core/fileScanner');
           const result = await countWorkspace(config, progress, token);
@@ -89,18 +97,22 @@ export function activate(context: vscode.ExtensionContext): void {
       );
 
       if (result) {
-        vscode.window.showInformationMessage(
-          `Counted ${result.summary.totalFiles} files (${result.summary.totalLines} lines)`,
-          'Show Dashboard', 'Export', 'Save Snapshot'
-        ).then(async selection => {
-          if (selection === 'Show Dashboard' && dashboardProvider) {
-            dashboardProvider.show(result);
-          } else if (selection === 'Export') {
-            await showExportOptions(result);
-          } else if (selection === 'Save Snapshot' && historyManager) {
-            await historyManager.saveSnapshot(result);
-          }
-        });
+        vscode.window
+          .showInformationMessage(
+            `Counted ${result.summary.totalFiles} files (${result.summary.totalLines} lines)`,
+            'Show Dashboard',
+            'Export',
+            'Save Snapshot'
+          )
+          .then(async selection => {
+            if (selection === 'Show Dashboard' && dashboardProvider) {
+              dashboardProvider.show(result);
+            } else if (selection === 'Export') {
+              await showExportOptions(result);
+            } else if (selection === 'Save Snapshot' && historyManager) {
+              await historyManager.saveSnapshot(result);
+            }
+          });
 
         // Auto-save if enabled
         if (config.autoSaveHistory && historyManager) {
@@ -127,7 +139,11 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       const result = await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: 'Counting directory...', cancellable: true },
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: 'Counting directory...',
+          cancellable: true
+        },
         async (progress, token) => {
           const { countDirectory } = await import('./core/fileScanner');
           const result = await countDirectory(targetPath, config, progress, token);
@@ -137,18 +153,22 @@ export function activate(context: vscode.ExtensionContext): void {
       );
 
       if (result) {
-        vscode.window.showInformationMessage(
-          `Counted ${result.summary.totalFiles} files (${result.summary.totalLines} lines)`,
-          'Show Dashboard', 'Export', 'Save Snapshot'
-        ).then(async selection => {
-          if (selection === 'Show Dashboard' && dashboardProvider) {
-            dashboardProvider.show(result);
-          } else if (selection === 'Export') {
-            await showExportOptions(result);
-          } else if (selection === 'Save Snapshot' && historyManager) {
-            await historyManager.saveSnapshot(result);
-          }
-        });
+        vscode.window
+          .showInformationMessage(
+            `Counted ${result.summary.totalFiles} files (${result.summary.totalLines} lines)`,
+            'Show Dashboard',
+            'Export',
+            'Save Snapshot'
+          )
+          .then(async selection => {
+            if (selection === 'Show Dashboard' && dashboardProvider) {
+              dashboardProvider.show(result);
+            } else if (selection === 'Export') {
+              await showExportOptions(result);
+            } else if (selection === 'Save Snapshot' && historyManager) {
+              await historyManager.saveSnapshot(result);
+            }
+          });
 
         // Auto-save if enabled
         if (config.autoSaveHistory && historyManager) {
@@ -159,22 +179,29 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('codeObservatory.showDashboard', async (result?: CountResult) => {
-      const resultToShow = result || lastResult;
-      if (!resultToShow) {
-        vscode.window.showInformationMessage('No count results available. Please run a count operation first.');
-        return;
+    vscode.commands.registerCommand(
+      'codeObservatory.showDashboard',
+      async (result?: CountResult) => {
+        const resultToShow = result || lastResult;
+        if (!resultToShow) {
+          vscode.window.showInformationMessage(
+            'No count results available. Please run a count operation first.'
+          );
+          return;
+        }
+        if (dashboardProvider) {
+          dashboardProvider.show(resultToShow);
+        }
       }
-      if (dashboardProvider) {
-        dashboardProvider.show(resultToShow);
-      }
-    })
+    )
   );
 
   context.subscriptions.push(
     vscode.commands.registerCommand('codeObservatory.exportMarkdown', async () => {
       if (!lastResult) {
-        vscode.window.showInformationMessage('No count results available. Please run a count operation first.');
+        vscode.window.showInformationMessage(
+          'No count results available. Please run a count operation first.'
+        );
         return;
       }
       const config = getConfig();
@@ -189,7 +216,9 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand('codeObservatory.exportJSON', async () => {
       if (!lastResult) {
-        vscode.window.showInformationMessage('No count results available. Please run a count operation first.');
+        vscode.window.showInformationMessage(
+          'No count results available. Please run a count operation first.'
+        );
         return;
       }
       const config = getConfig();
@@ -204,7 +233,9 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand('codeObservatory.exportCSV', async () => {
       if (!lastResult) {
-        vscode.window.showInformationMessage('No count results available. Please run a count operation first.');
+        vscode.window.showInformationMessage(
+          'No count results available. Please run a count operation first.'
+        );
         return;
       }
       const config = getConfig();
@@ -225,7 +256,9 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand('codeObservatory.saveSnapshot', async () => {
       if (!lastResult) {
-        vscode.window.showInformationMessage('No count results available. Please run a count operation first.');
+        vscode.window.showInformationMessage(
+          'No count results available. Please run a count operation first.'
+        );
         return;
       }
       if (!historyManager) {

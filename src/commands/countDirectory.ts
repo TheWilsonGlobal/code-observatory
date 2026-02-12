@@ -23,24 +23,25 @@ export async function handleCountDirectory(
 
         // Show summary
         const message = `Counted ${result.summary.totalFiles} files (${result.summary.totalLines} lines total)`;
-        vscode.window.showInformationMessage(message, 'Show Details', 'Export', 'Save Snapshot').then(async selection => {
-          if (selection === 'Show Details') {
-            // Show dashboard with results
-            vscode.commands.executeCommand('codeObservatory.showDashboard', result);
-          } else if (selection === 'Export') {
-            // Export to default format
-            await handleExport(result, directoryPath, config);
-          } else if (selection === 'Save Snapshot') {
-            // Save as history snapshot
-            await historyManager.saveSnapshot(result);
-          }
-        });
+        vscode.window
+          .showInformationMessage(message, 'Show Details', 'Export', 'Save Snapshot')
+          .then(async selection => {
+            if (selection === 'Show Details') {
+              // Show dashboard with results
+              vscode.commands.executeCommand('codeObservatory.showDashboard', result);
+            } else if (selection === 'Export') {
+              // Export to default format
+              await handleExport(result, directoryPath, config);
+            } else if (selection === 'Save Snapshot') {
+              // Save as history snapshot
+              await historyManager.saveSnapshot(result);
+            }
+          });
 
         // Auto-save to history if enabled
         if (config.autoSaveHistory && config.enableHistory) {
           await historyManager.saveSnapshot(result);
         }
-
       } catch (error) {
         if (error instanceof Error && error.message === 'Operation cancelled') {
           vscode.window.showInformationMessage('Counting cancelled');

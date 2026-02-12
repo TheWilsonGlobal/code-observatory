@@ -7,7 +7,11 @@ import { sortLanguageStats } from '../core/counter';
 /**
  * Generate JSON report for count results
  */
-export function generateJSONReport(result: CountResult, sortColumn?: string, sortOrder?: 'asc' | 'desc'): string {
+export function generateJSONReport(
+  result: CountResult,
+  sortColumn?: string,
+  sortOrder?: 'asc' | 'desc'
+): string {
   let languages = result.languages;
 
   // Apply sorting if specified
@@ -109,13 +113,15 @@ export function generateDiffJSONReport(
       const beforeLang = beforeMap.get(lang.language);
       return {
         language: lang.language,
-        before: beforeLang ? {
-          files: beforeLang.files,
-          code: beforeLang.code,
-          comment: beforeLang.comment,
-          blank: beforeLang.blank,
-          total: beforeLang.total
-        } : null,
+        before: beforeLang
+          ? {
+              files: beforeLang.files,
+              code: beforeLang.code,
+              comment: beforeLang.comment,
+              blank: beforeLang.blank,
+              total: beforeLang.total
+            }
+          : null,
         after: {
           files: lang.files,
           code: lang.code,
@@ -123,13 +129,15 @@ export function generateDiffJSONReport(
           blank: lang.blank,
           total: lang.total
         },
-        changes: beforeLang ? {
-          files: lang.files - beforeLang.files,
-          code: lang.code - beforeLang.code,
-          comment: lang.comment - beforeLang.comment,
-          blank: lang.blank - beforeLang.blank,
-          total: lang.total - beforeLang.total
-        } : null
+        changes: beforeLang
+          ? {
+              files: lang.files - beforeLang.files,
+              code: lang.code - beforeLang.code,
+              comment: lang.comment - beforeLang.comment,
+              blank: lang.blank - beforeLang.blank,
+              total: lang.total - beforeLang.total
+            }
+          : null
       };
     })
   };

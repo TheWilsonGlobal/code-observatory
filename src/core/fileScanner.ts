@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { FileCountResult, getLanguageId, countLinesInFile, createCountResult } from './counter';
-import { ExtensionConfig, CountResult } from '../types';
+import { getLanguageId, countLinesInFile, createCountResult } from './counter';
+import { ExtensionConfig, CountResult, FileCountResult } from '../types';
 
 /**
  * Parse gitignore file and return ignore patterns
@@ -30,15 +30,16 @@ function parseGitignore(gitignorePath: string): string[] {
 /**
  * Check if a file path matches any ignore pattern
  */
-function matchesIgnorePattern(filePath: string, ignorePatterns: string[], basePath: string): boolean {
+function matchesIgnorePattern(
+  filePath: string,
+  ignorePatterns: string[],
+  basePath: string
+): boolean {
   const relativePath = path.relative(basePath, filePath).replace(/\\/g, '/');
 
   for (const pattern of ignorePatterns) {
     // Convert gitignore pattern to regex
-    let regexPattern = pattern
-      .replace(/\./g, '\\.')
-      .replace(/\*/g, '.*')
-      .replace(/\?/g, '.');
+    let regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\?/g, '.');
 
     // Handle directory patterns
     if (pattern.endsWith('/')) {
@@ -79,10 +80,7 @@ function shouldExcludeFile(
 
   // Check include patterns first
   const isIncluded = config.include.some(pattern => {
-    const regexPattern = pattern
-      .replace(/\./g, '\\.')
-      .replace(/\*/g, '.*')
-      .replace(/\?/g, '.');
+    const regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\?/g, '.');
     try {
       return new RegExp(regexPattern).test(relativePath);
     } catch {
@@ -96,10 +94,7 @@ function shouldExcludeFile(
 
   // Check exclude patterns
   const isExcluded = config.exclude.some(pattern => {
-    const regexPattern = pattern
-      .replace(/\./g, '\\.')
-      .replace(/\*/g, '.*')
-      .replace(/\?/g, '.');
+    const regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\?/g, '.');
     try {
       return new RegExp(regexPattern).test(relativePath);
     } catch {
@@ -201,7 +196,7 @@ export async function countDirectory(
 
     // Also check parent directories for gitignore
     let currentDir = path.dirname(dirPath);
-    let rootDir = path.parse(dirPath).root;
+    const rootDir = path.parse(dirPath).root;
     while (currentDir !== rootDir) {
       const parentGitignore = path.join(currentDir, '.gitignore');
       if (fs.existsSync(parentGitignore)) {
@@ -217,7 +212,13 @@ export async function countDirectory(
     progress.report({ message: 'Finding files...' });
   }
 
-  const filePaths = await findFiles(dirPath, dirPath, config, gitignorePatterns, config.maxFindFiles);
+  const filePaths = await findFiles(
+    dirPath,
+    dirPath,
+    config,
+    gitignorePatterns,
+    config.maxFindFiles
+  );
 
   if (token?.isCancellationRequested) {
     throw new Error('Operation cancelled');
@@ -235,7 +236,9 @@ export async function countDirectory(
     const filePath = filePaths[i];
 
     if (progress) {
-      progress.report({ message: `Counting ${i + 1}/${filePaths.length}: ${path.basename(filePath)}` });
+      progress.report({
+        message: `Counting ${i + 1}/${filePaths.length}: ${path.basename(filePath)}`
+      });
     }
 
     const languageId = getLanguageId(filePath, new Set<string>());
@@ -307,7 +310,12 @@ export function countCurrentFile(): FileCountResult | null {
 /**
  * Count lines in selected text
  */
-export function countSelectedText(): { code: number; comment: number; blank: number; total: number } | null {
+export function countSelectedText(): {
+  code: number;
+  comment: number;
+  blank: number;
+  total: number;
+} | null {
   const activeEditor = vscode.window.activeTextEditor;
 
   if (!activeEditor || activeEditor.selection.isEmpty) {

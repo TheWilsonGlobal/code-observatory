@@ -1,13 +1,110 @@
-import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import { FileCountResult, LanguageStats, SummaryStats, CountResult } from '../types';
 
 /**
- * Get language ID from file path using VS Code's language detection
+ * File extension to language ID mapping
+ */
+const EXTENSION_TO_LANGUAGE: Record<string, string> = {
+  // JavaScript/TypeScript
+  '.js': 'javascript',
+  '.jsx': 'javascriptreact',
+  '.mjs': 'javascript',
+  '.cjs': 'javascript',
+  '.ts': 'typescript',
+  '.tsx': 'typescriptreact',
+  '.mts': 'typescript',
+  '.cts': 'typescript',
+
+  // Python
+  '.py': 'python',
+  '.pyi': 'python',
+  '.pyw': 'python',
+
+  // Java
+  '.java': 'java',
+
+  // C/C++
+  '.c': 'c',
+  '.h': 'c',
+  '.cpp': 'cpp',
+  '.cc': 'cpp',
+  '.cxx': 'cpp',
+  '.hpp': 'cpp',
+  '.hxx': 'cpp',
+
+  // C#
+  '.cs': 'csharp',
+
+  // Go
+  '.go': 'go',
+
+  // Rust
+  '.rs': 'rust',
+
+  // PHP
+  '.php': 'php',
+  '.phtml': 'php',
+
+  // Ruby
+  '.rb': 'ruby',
+  '.gemfile': 'ruby',
+  '.rake': 'ruby',
+
+  // Shell
+  '.sh': 'shell',
+  '.bash': 'bash',
+  '.zsh': 'shell',
+  '.fish': 'shell',
+
+  // Web
+  '.html': 'html',
+  '.htm': 'html',
+  '.xhtml': 'html',
+  '.xml': 'xml',
+  '.css': 'css',
+  '.scss': 'scss',
+  '.sass': 'sass',
+  '.less': 'less',
+
+  // Data
+  '.json': 'json',
+  '.jsonc': 'jsonc',
+  '.yaml': 'yaml',
+  '.yml': 'yaml',
+  '.toml': 'toml',
+  '.ini': 'ini',
+
+  // SQL
+  '.sql': 'sql',
+
+  // Markdown
+  '.md': 'markdown',
+  '.markdown': 'markdown',
+
+  // Other
+  '.txt': 'plaintext',
+  '.graphql': 'graphql',
+  '.gql': 'graphql',
+  '.dart': 'dart',
+  '.kt': 'kotlin',
+  '.kts': 'kotlin',
+  '.swift': 'swift',
+  '.scala': 'scala',
+  '.lua': 'lua',
+  '.r': 'r',
+  '.tex': 'latex',
+  '.vue': 'vue',
+  '.svelte': 'svelte',
+  '.astro': 'astro'
+};
+
+/**
+ * Get language ID from file path using file extension mapping
  */
 export function getLanguageId(filePath: string, excludeLanguages: Set<string>): string | null {
-  const languageId = vscode.languages.match({ language: '*', pattern: `**/${path.basename(filePath)}` }, vscode.Uri.file(filePath));
+  const ext = path.extname(filePath).toLowerCase();
+  const languageId = EXTENSION_TO_LANGUAGE[ext];
 
   if (!languageId) {
     return null;
@@ -39,7 +136,10 @@ const LANGUAGE_PATTERNS: Record<string, CommentPatterns> = {
   },
   python: {
     singleLine: ['#'],
-    multiLine: [{ start: '"""', end: '"""' }, { start: "'''", end: "'''" }]
+    multiLine: [
+      { start: '"""', end: '"""' },
+      { start: "'''", end: "'''" }
+    ]
   },
   java: {
     singleLine: ['//'],
@@ -145,7 +245,9 @@ export function countLinesInFile(filePath: string, languageId: string): FileCoun
       const endIndex = trimmed.indexOf(multiLinePatterns[multiLineStartIndex].end);
       if (endIndex !== -1) {
         // Check if there's code after the comment ends
-        const afterComment = trimmed.slice(endIndex + multiLinePatterns[multiLineStartIndex].end.length).trim();
+        const afterComment = trimmed
+          .slice(endIndex + multiLinePatterns[multiLineStartIndex].end.length)
+          .trim();
         if (afterComment !== '') {
           // Adjust: we counted as comment, but part is code
           comment--;
@@ -243,7 +345,10 @@ export function aggregateLanguageStats(fileResults: FileCountResult[]): Language
 /**
  * Calculate summary statistics
  */
-export function calculateSummary(fileResults: FileCountResult[], languageStats: LanguageStats[]): SummaryStats {
+export function calculateSummary(
+  fileResults: FileCountResult[],
+  languageStats: LanguageStats[]
+): SummaryStats {
   return {
     totalFiles: fileResults.length,
     totalLines: languageStats.reduce((sum, lang) => sum + lang.total, 0),
@@ -271,7 +376,11 @@ export function createCountResult(targetPath: string, fileResults: FileCountResu
 /**
  * Sort language stats by column
  */
-export function sortLanguageStats(stats: LanguageStats[], column: string, order: 'asc' | 'desc'): LanguageStats[] {
+export function sortLanguageStats(
+  stats: LanguageStats[],
+  column: string,
+  order: 'asc' | 'desc'
+): LanguageStats[] {
   const sorted = [...stats];
   sorted.sort((a, b) => {
     let comparison = 0;
