@@ -20,6 +20,22 @@ A VS Code extension for analyzing and visualizing code statistics. Based on vsco
 - [Disclaimer](#disclaimer)
 - [Code of Conduct](#code-of-conduct)
 
+## Installation
+
+### From Marketplace
+
+1. Open VS Code
+2. Go to Extensions (Ctrl+Shift+X)
+3. Search for "Code Observatory"
+4. Click Install
+
+### From VSIX File
+
+```bash
+# Install from .vsix file
+code --install-extension code-observatory-0.x.x.vsix
+```
+
 ## Features
 
 - **Count lines of code** in workspace or directory
