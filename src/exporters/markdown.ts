@@ -7,7 +7,11 @@ import { sortLanguageStats } from '../core/counter';
 /**
  * Generate markdown report for count results
  */
-export function generateMarkdownReport(result: CountResult, sortColumn?: string, sortOrder?: 'asc' | 'desc'): string {
+export function generateMarkdownReport(
+  result: CountResult,
+  sortColumn?: string,
+  sortOrder?: 'asc' | 'desc'
+): string {
   let languages = result.languages;
 
   // Apply sorting if specified
@@ -17,7 +21,7 @@ export function generateMarkdownReport(result: CountResult, sortColumn?: string,
 
   const timestamp = result.timestamp.toISOString();
   const formattedTime = new Date(timestamp).toLocaleString();
-  const dirName = path.basename(result.path);
+  const _dirName = path.basename(result.path);
 
   // Format numbers with commas
   const formatNumber = (n: number): string => n.toLocaleString();

@@ -26,10 +26,7 @@ export function toggleRealtimeCounter(): void {
  */
 export function initializeRealtimeCounter(): void {
   if (!statusBarItem) {
-    statusBarItem = vscode.window.createStatusBarItem(
-      vscode.StatusBarAlignment.Right,
-      100
-    );
+    statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
     statusBarItem.command = 'codeObservatory.toggleRealtime';
     statusBarItem.tooltip = 'Code Observatory: Real-time counter (Click to toggle)';
   }

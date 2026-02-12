@@ -20,7 +20,11 @@ function escapeCSV(value: string): string {
 /**
  * Generate CSV report for count results
  */
-export function generateCSVReport(result: CountResult, sortColumn?: string, sortOrder?: 'asc' | 'desc'): string {
+export function generateCSVReport(
+  result: CountResult,
+  sortColumn?: string,
+  sortOrder?: 'asc' | 'desc'
+): string {
   let languages = result.languages;
 
   // Apply sorting if specified
@@ -91,7 +95,8 @@ export function generateDiffCSVReport(
   const beforeMap = new Map(before.languages.map(l => [l.language, l]));
 
   // Generate header
-  let csv = 'Language,Files Before,Files After,Files Change,Code Before,Code After,Code Change,Comment Before,Comment After,Comment Change,Blank Before,Blank After,Blank Change,Total Before,Total After,Total Change\n';
+  let csv =
+    'Language,Files Before,Files After,Files Change,Code Before,Code After,Code Change,Comment Before,Comment After,Comment Change,Blank Before,Blank After,Blank Change,Total Before,Total After,Total Change\n';
 
   // Generate data rows
   for (const lang of languages) {

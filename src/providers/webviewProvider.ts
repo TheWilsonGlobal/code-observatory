@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { CountResult, SortOptions, FilterOptions } from '../types';
+import { CountResult, FilterOptions } from '../types';
 
 /**
  * Webview provider for Code Observatory dashboard
@@ -31,14 +31,12 @@ export class DashboardWebviewProvider {
       {
         enableScripts: true,
         retainContextWhenHidden: true,
-        localResourceRoots: [
-          vscode.Uri.joinPath(this.context.extensionUri, 'webview')
-        ]
+        localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'webview')]
       }
     );
 
     this.panel.webview.onDidReceiveMessage(
-      async (message) => {
+      async message => {
         switch (message.command) {
           case 'export':
             await this.handleExport(message.format);
@@ -558,7 +556,11 @@ export class DashboardWebviewProvider {
 
     const config = vscode.workspace.getConfiguration('codeObservatory');
     const outputDirectory = config.get<string>('outputDirectory', '.code-observatory');
-    const outputPath = vscode.Uri.joinPath(workspaceFolder.uri, outputDirectory, `report.${format}`);
+    const outputPath = vscode.Uri.joinPath(
+      workspaceFolder.uri,
+      outputDirectory,
+      `report.${format}`
+    );
 
     // Import and call appropriate exporter
     if (format === 'markdown') {
@@ -576,7 +578,7 @@ export class DashboardWebviewProvider {
   /**
    * Handle sort request
    */
-  private handleSort(column: string, order: string): void {
+  private handleSort(_column: string, _order: string): void {
     // Sort is handled in JavaScript, just update the display
     this.updateWebview();
   }
@@ -584,7 +586,7 @@ export class DashboardWebviewProvider {
   /**
    * Handle filter request
    */
-  private handleFilter(options: FilterOptions): void {
+  private handleFilter(_options: FilterOptions): void {
     // Filter is handled in JavaScript, just update the display
     this.updateWebview();
   }

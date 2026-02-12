@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import * as os from 'os';
+import * as _os from 'os';
 import { Snapshot, CountResult, HistoryEntry } from '../types';
 
 /**
@@ -20,7 +20,9 @@ export class HistoryManager {
       context.globalStorageUri.fsPath,
       'code-observatory-history.json'
     );
-    this.maxHistorySize = vscode.workspace.getConfiguration('codeObservatory').get<number>('maxHistorySize', 50);
+    this.maxHistorySize = vscode.workspace
+      .getConfiguration('codeObservatory')
+      .get<number>('maxHistorySize', 50);
     this.load();
   }
 
@@ -33,7 +35,10 @@ export class HistoryManager {
         const data = fs.readFileSync(this.historyFilePath, 'utf8');
         const parsed = JSON.parse(data);
         this.snapshots = new Map(
-          Object.entries(parsed).map(([id, snapshot]) => [id, this.deserializeSnapshot(snapshot as any)])
+          Object.entries(parsed).map(([id, snapshot]) => [
+            id,
+            this.deserializeSnapshot(snapshot as any)
+          ])
         );
       }
     } catch (error) {
@@ -53,7 +58,10 @@ export class HistoryManager {
       }
 
       const data = Object.fromEntries(
-        Array.from(this.snapshots.entries()).map(([id, snapshot]) => [id, this.serializeSnapshot(snapshot)])
+        Array.from(this.snapshots.entries()).map(([id, snapshot]) => [
+          id,
+          this.serializeSnapshot(snapshot)
+        ])
       );
       fs.writeFileSync(this.historyFilePath, JSON.stringify(data, null, 2), 'utf8');
     } catch (error) {
@@ -129,8 +137,9 @@ export class HistoryManager {
    * Get all snapshots
    */
   getSnapshots(): Snapshot[] {
-    return Array.from(this.snapshots.values())
-      .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+    return Array.from(this.snapshots.values()).sort(
+      (a, b) => b.timestamp.getTime() - a.timestamp.getTime()
+    );
   }
 
   /**
@@ -192,7 +201,10 @@ export class HistoryManager {
 /**
  * Quick pick for selecting a snapshot
  */
-export async function selectSnapshot(historyManager: HistoryManager, placeHolder: string): Promise<Snapshot | null> {
+export async function selectSnapshot(
+  historyManager: HistoryManager,
+  placeHolder: string
+): Promise<Snapshot | null> {
   const entries = historyManager.getHistoryEntries();
 
   if (entries.length === 0) {
@@ -223,7 +235,9 @@ export async function selectSnapshot(historyManager: HistoryManager, placeHolder
 /**
  * Quick pick for comparing two snapshots
  */
-export async function selectSnapshotsForCompare(historyManager: HistoryManager): Promise<{ before: Snapshot; after: Snapshot } | null> {
+export async function selectSnapshotsForCompare(
+  historyManager: HistoryManager
+): Promise<{ before: Snapshot; after: Snapshot } | null> {
   const entries = historyManager.getHistoryEntries();
 
   if (entries.length < 2) {
