@@ -333,7 +333,8 @@ async function showExportOptions(result: CountResult): Promise<void> {
   }
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-  const outputPath = `${workspaceFolder.uri.fsPath}/${config.outputDirectory}/report-${timestamp}.${format.toLowerCase()}`;
+  const extensionMap: Record<string, string> = { Markdown: 'md', JSON: 'json', CSV: 'csv' };
+  const outputPath = `${workspaceFolder.uri.fsPath}/${config.outputDirectory}/report-${timestamp}.${extensionMap[format]}`;
 
   if (format === 'Markdown') {
     await exportToMarkdown(result, outputPath);
