@@ -38,21 +38,33 @@ function matchesIgnorePattern(
   const relativePath = path.relative(basePath, filePath).replace(/\\/g, '/');
 
   for (const pattern of ignorePatterns) {
-    // Convert gitignore pattern to regex
-    let regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\?/g, '.');
+    // Handle common patterns first
+    if (pattern === '**' || pattern === '**/*' || pattern === '*') {
+      return true; // Exclude everything
+    }
 
-    // Handle directory patterns
+    // Convert gitignore pattern to regex
+    let regexPattern = pattern
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*\//g, '(?:[^/]*/)*')
+      .replace(/\*/g, '[^/]*')
+      .replace(/\?/g, '.');
+
+    // Handle directory patterns (ending with /)
     if (pattern.endsWith('/')) {
       regexPattern += '.*';
     }
 
-    // Handle patterns starting with /
+    // Handle patterns starting with / (anchor to beginning)
     if (pattern.startsWith('/')) {
       regexPattern = '^' + regexPattern.slice(1);
     } else {
       // Pattern can match at any level
-      regexPattern = '(^|/)' + regexPattern;
+      regexPattern = '(?:^|/)' + regexPattern;
     }
+
+    // Anchor to end
+    regexPattern += '$';
 
     try {
       const regex = new RegExp(regexPattern);
@@ -78,9 +90,25 @@ function shouldExcludeFile(
 ): boolean {
   const relativePath = path.relative(basePath, filePath).replace(/\\/g, '/');
 
-  // Check include patterns first
+  // Check include patterns first - files must match at least one include pattern
   const isIncluded = config.include.some(pattern => {
-    const regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\?/g, '.');
+    // Handle common patterns first for performance
+    if (pattern === '**/*' || pattern === '**') {
+      return true; // Match everything
+    }
+
+    // Convert glob pattern to regex
+    let regexPattern = pattern
+      // Escape regex special characters except * and ?
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      // Convert **/ to (?:[^/]*/)*
+      .replace(/\*\//g, '(?:[^/]*/)*')
+      // Convert * to [^/]*
+      .replace(/\*/g, '[^/]*')
+      // Convert ? to .
+      .replace(/\?/g, '.');
+    // Anchor to match full path
+    regexPattern = `^${regexPattern}$`;
     try {
       return new RegExp(regexPattern).test(relativePath);
     } catch {
@@ -92,9 +120,19 @@ function shouldExcludeFile(
     return true;
   }
 
-  // Check exclude patterns
+  // Check exclude patterns - files matching any exclude pattern are excluded
   const isExcluded = config.exclude.some(pattern => {
-    const regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\?/g, '.');
+    // Handle common patterns first for performance
+    if (pattern === '**/*' || pattern === '**') {
+      return true; // Exclude everything
+    }
+
+    let regexPattern = pattern
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*\//g, '(?:[^/]*/)*')
+      .replace(/\*/g, '[^/]*')
+      .replace(/\?/g, '.');
+    regexPattern = `^${regexPattern}$`;
     try {
       return new RegExp(regexPattern).test(relativePath);
     } catch {
