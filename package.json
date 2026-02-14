@@ -122,7 +122,9 @@
         },
         "codeObservatory.include": {
           "type": "array",
-          "default": ["**/*"],
+          "default": [
+            "**/*"
+          ],
           "description": "Configure glob patterns for including files and folders.",
           "items": {
             "type": "string"
@@ -151,19 +153,33 @@
         },
         "codeObservatory.defaultExportFormat": {
           "type": "string",
-          "enum": ["markdown", "json", "csv"],
+          "enum": [
+            "markdown",
+            "json",
+            "csv"
+          ],
           "default": "markdown",
           "description": "Default export format."
         },
         "codeObservatory.defaultSortColumn": {
           "type": "string",
-          "enum": ["language", "files", "code", "comment", "blank", "total"],
+          "enum": [
+            "language",
+            "files",
+            "code",
+            "comment",
+            "blank",
+            "total"
+          ],
           "default": "code",
           "description": "Default column to sort by."
         },
         "codeObservatory.defaultSortOrder": {
           "type": "string",
-          "enum": ["asc", "desc"],
+          "enum": [
+            "asc",
+            "desc"
+          ],
           "default": "desc",
           "description": "Default sort order."
         },
@@ -204,14 +220,23 @@
     "lint:fix": "eslint src --ext ts --fix",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
-    "test": "node ./out/test/runTest.js"
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "mocha out/test/suite/unit/**/*.test.js --ui tdd --timeout 10000",
+    "test:integration": "mocha out/test/suite/integration/**/*.test.js --ui tdd --timeout 10000",
+    "test:vscode": "node ./out/test/runTest.js",
+    "typecheck": "tsc --noEmit",
+    "ci": "npm run typecheck && npm run lint && npm run test"
   },
   "devDependencies": {
+    "@types/mocha": "^10.0.10",
     "@types/node": "^18.0.0",
     "@types/vscode": "^1.80.0",
     "@typescript-eslint/eslint-plugin": "^5.59.0",
     "@typescript-eslint/parser": "^5.59.0",
+    "@vscode/test-electron": "^2.5.2",
     "eslint": "^8.41.0",
+    "glob": "^13.0.3",
+    "mocha": "^11.7.5",
     "prettier": "^3.0.0",
     "typescript": "^5.0.4"
   }
