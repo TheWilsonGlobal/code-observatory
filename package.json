@@ -32,12 +32,7 @@
     "dashboard",
     "analytics"
   ],
-  "activationEvents": [
-    "onCommand:codeObservatory.countWorkspace",
-    "onCommand:codeObservatory.countDirectory",
-    "onCommand:codeObservatory.showDashboard",
-    "onCommand:codeObservatory.toggleRealtime"
-  ],
+  "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
