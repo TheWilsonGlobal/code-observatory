@@ -272,7 +272,7 @@ export class DashboardWebviewProvider {
     }
     .files-table-container {
       margin-top: 20px;
-      max-height: 400px;
+      max-height: 600px;
       overflow-y: auto;
     }
     .files-table-container table {
@@ -373,8 +373,8 @@ export class DashboardWebviewProvider {
 
     <div class="tabs">
       <div class="tab active" onclick="switchTab('summary')" id="tab-summary">Summary</div>
-      <div class="tab" onclick="switchTab('files')" id="tab-files">All Files</div>
-      <div class="tab" onclick="switchTab('languages')" id="tab-languages">Language</div>
+      <div class="tab" onclick="switchTab('files')" id="tab-files">Files</div>
+      <div class="tab" onclick="switchTab('languages')" id="tab-languages">Types</div>
     </div>
 
     <!-- Summary Tab -->
@@ -403,10 +403,10 @@ export class DashboardWebviewProvider {
       </div>
     </div>
 
-    <!-- All Files Tab -->
+    <!-- Files Tab -->
     <div class="tab-content" id="content-files">
       <div class="files-header">
-        <h3>All Files</h3>
+        <h3>Files</h3>
         <span class="files-count" id="filesCount"></span>
       </div>
       <div class="controls" style="margin-bottom: 10px;">
