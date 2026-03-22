@@ -142,8 +142,8 @@ The interactive dashboard provides:
 
 | Command | Description |
 |---------|-------------|
-| `Code Observatory: Count lines in workspace` | Count all code in workspace |
-| `Code Observatory: Count lines in directory` | Count code in selected folder |
+| `Code Observatory: Summarize this workspace` | Count all code in workspace |
+| `Code Observatory: Summarize this directory` | Count code in selected folder |
 | `Code Observatory: Show Dashboard` | Open interactive webview |
 | `Code Observatory: Export as Markdown` | Export results as .md file |
 | `Code Observatory: Export as JSON` | Export results as .json file |

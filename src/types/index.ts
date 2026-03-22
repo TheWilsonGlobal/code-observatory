@@ -44,6 +44,8 @@ export interface CountResult {
   summary: SummaryStats;
   /** Statistics per language */
   languages: LanguageStats[];
+  /** Per-file results */
+  fileResults: FileCountResult[];
 }
 
 /**

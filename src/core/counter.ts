@@ -369,7 +369,8 @@ export function createCountResult(targetPath: string, fileResults: FileCountResu
     timestamp: new Date(),
     path: targetPath,
     summary,
-    languages
+    languages,
+    fileResults
   };
 }
 

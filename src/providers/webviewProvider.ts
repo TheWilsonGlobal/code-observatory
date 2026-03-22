@@ -50,6 +50,9 @@ export class DashboardWebviewProvider {
           case 'requestData':
             this.sendData();
             break;
+          case 'openFile':
+            await this.handleOpenFile(message.path);
+            break;
         }
       },
       undefined,
@@ -257,54 +260,100 @@ export class DashboardWebviewProvider {
       padding: 40px;
       color: var(--vscode-descriptionForeground);
     }
-    .chart-container {
-      margin-top: 20px;
-      padding: 15px;
-      background: var(--vscode-editor-background);
-      border: 1px solid var(--vscode-panel-border);
-      border-radius: 6px;
+    .tabs {
+      color: var(--vscode-textLink-foreground);
+      text-decoration: var(--vscode-textLink-activeForeground);
+      cursor: pointer;
+      transition: color 0.2s ease;
     }
-    .chart-container h3 {
-      margin-top: 0;
+    .file-link:hover {
+      color: var(--vscode-textLink-activeForeground);
+      text-decoration: underline;
+    }
+    .files-table-container {
+      margin-top: 20px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .files-table-container table {
+      font-size: 12px;
+    }
+    .files-table-container td {
+      padding: 6px 10px;
+    }
+    .files-table-container .path-cell {
+      max-width: 400px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .files-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .files-header h3 {
+      margin: 0;
       font-size: 14px;
       color: var(--vscode-foreground);
     }
-    .bar-chart {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 15px;
-    }
-    .bar-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .bar-label {
-      min-width: 100px;
+    .files-count {
       font-size: 12px;
-      color: var(--vscode-foreground);
+      color: var(--vscode-descriptionForeground);
     }
-    .bar-wrapper {
-      flex: 1;
-      height: 24px;
-      background: var(--vscode-editor-inactiveSelectionBackground);
+    .pagination {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    .pagination button {
+      background: var(--vscode-button-secondaryBackground);
+      border: none;
+      color: var(--vscode-button-secondaryForeground);
+      padding: 4px 8px;
       border-radius: 3px;
-      overflow: hidden;
-      position: relative;
-    }
-    .bar-fill {
-      height: 100%;
-      background: var(--vscode-button-background);
-      transition: width 0.3s ease;
-    }
-    .bar-value {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
+      cursor: pointer;
       font-size: 11px;
+    }
+    .pagination button:hover {
+      background: var(--vscode-button-secondaryHoverBackground);
+    }
+    .pagination button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .page-info {
+      color: var(--vscode-descriptionForeground);
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--vscode-panel-border);
+      margin-bottom: 20px;
+    }
+    .tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
       color: var(--vscode-foreground);
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+    .tab:hover {
+      background: var(--vscode-editor-inactiveSelectionBackground);
+    }
+    .tab.active {
+      border-bottom-color: var(--vscode-textLink-foreground);
+      color: var(--vscode-textLink-foreground);
+      font-weight: 500;
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
     }
   </style>
 </head>
@@ -322,78 +371,127 @@ export class DashboardWebviewProvider {
       </div>
     </div>
 
-    <div class="summary">
-      <div class="summary-card">
-        <div class="label">Total Files</div>
-        <div class="value">${this.formatNumber(result.summary.totalFiles)}</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">Code Lines</div>
-        <div class="value">${this.formatNumber(result.summary.codeLines)}</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">Comment Lines</div>
-        <div class="value">${this.formatNumber(result.summary.commentLines)}</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">Blank Lines</div>
-        <div class="value">${this.formatNumber(result.summary.blankLines)}</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">Total Lines</div>
-        <div class="value">${this.formatNumber(result.summary.totalLines)}</div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('summary')" id="tab-summary">Summary</div>
+      <div class="tab" onclick="switchTab('files')" id="tab-files">All Files</div>
+      <div class="tab" onclick="switchTab('languages')" id="tab-languages">Language</div>
+    </div>
+
+    <!-- Summary Tab -->
+    <div class="tab-content active" id="content-summary">
+      <div class="summary">
+        <div class="summary-card">
+          <div class="label">Total Files</div>
+          <div class="value">${this.formatNumber(result.summary.totalFiles)}</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Code Lines</div>
+          <div class="value">${this.formatNumber(result.summary.codeLines)}</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Comment Lines</div>
+          <div class="value">${this.formatNumber(result.summary.commentLines)}</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Blank Lines</div>
+          <div class="value">${this.formatNumber(result.summary.blankLines)}</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Total Lines</div>
+          <div class="value">${this.formatNumber(result.summary.totalLines)}</div>
+        </div>
       </div>
     </div>
 
-    <div class="controls">
-      <input type="text" id="filterInput" placeholder="Filter by language name..." oninput="applyFilter()">
-      <select id="sortColumn" onchange="applySort()">
-        <option value="language">Sort by Language</option>
-        <option value="files" selected>Sort by Files</option>
-        <option value="code">Sort by Code</option>
-        <option value="comment">Sort by Comment</option>
-        <option value="blank">Sort by Blank</option>
-        <option value="total">Sort by Total</option>
-      </select>
-      <select id="sortOrder" onchange="applySort()">
-        <option value="desc">Descending</option>
-        <option value="asc">Ascending</option>
-      </select>
-      <button onclick="clearFilters()">Clear Filters</button>
+    <!-- All Files Tab -->
+    <div class="tab-content" id="content-files">
+      <div class="files-header">
+        <h3>All Files</h3>
+        <span class="files-count" id="filesCount"></span>
+      </div>
+      <div class="controls" style="margin-bottom: 10px;">
+        <input type="text" id="fileFilterInput" placeholder="Filter by file name..." oninput="applyFileFilter()">
+        <select id="fileSortColumn" onchange="applyFileSort()">
+          <option value="path">Sort by Path</option>
+          <option value="code" selected>Sort by Code</option>
+          <option value="comment">Sort by Comment</option>
+          <option value="blank">Sort by Blank</option>
+          <option value="total">Sort by Total</option>
+        </select>
+        <select id="fileSortOrder" onchange="applyFileSort()">
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
+        </select>
+      </div>
+      <div class="files-table-container">
+        <table id="filesTable">
+          <thead>
+            <tr>
+              <th onclick="sortFilesBy('path')">Path <span class="sort-indicator" id="filesort-path"></span></th>
+              <th onclick="sortFilesBy('code')">Code <span class="sort-indicator" id="filesort-code">▼</span></th>
+              <th onclick="sortFilesBy('comment')">Comment <span class="sort-indicator" id="filesort-comment"></span></th>
+              <th onclick="sortFilesBy('blank')">Blank <span class="sort-indicator" id="filesort-blank"></span></th>
+              <th onclick="sortFilesBy('total')">Total <span class="sort-indicator" id="filesort-total"></span></th>
+            </tr>
+          </thead>
+          <tbody id="filesTableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <button onclick="firstFilesPage()" id="firstPageBtn">&laquo; First</button>
+        <button onclick="prevFilesPage()" id="prevPageBtn">&lsaquo; Prev</button>
+        <span class="page-info" id="pageInfo">Page 1 of 1</span>
+        <button onclick="nextFilesPage()" id="nextPageBtn">Next &rsaquo;</button>
+        <button onclick="lastFilesPage()" id="lastPageBtn">Last &raquo;</button>
+      </div>
     </div>
 
-    <div class="table-container">
-      <table id="languagesTable">
-        <thead>
-          <tr>
-            <th onclick="sortBy('language')">
-              Language <span class="sort-indicator" id="sort-language"></span>
-            </th>
-            <th onclick="sortBy('files')">
-              Files <span class="sort-indicator" id="sort-files">▼</span>
-            </th>
-            <th onclick="sortBy('code')">
-              Code <span class="sort-indicator" id="sort-code"></span>
-            </th>
-            <th onclick="sortBy('comment')">
-              Comment <span class="sort-indicator" id="sort-comment"></span>
-            </th>
-            <th onclick="sortBy('blank')">
-              Blank <span class="sort-indicator" id="sort-blank"></span>
-            </th>
-            <th onclick="sortBy('total')">
-              Total <span class="sort-indicator" id="sort-total"></span>
-            </th>
-          </tr>
-        </thead>
-        <tbody id="tableBody">
-        </tbody>
-      </table>
-    </div>
-
-    <div class="chart-container">
-      <h3>Language Distribution (by Code Lines)</h3>
-      <div class="bar-chart" id="barChart"></div>
+    <!-- Language Tab -->
+    <div class="tab-content" id="content-languages">
+      <div class="controls">
+        <input type="text" id="filterInput" placeholder="Filter by language name..." oninput="applyFilter()">
+        <select id="sortColumn" onchange="applySort()">
+          <option value="language">Sort by Language</option>
+          <option value="files" selected>Sort by Files</option>
+          <option value="code">Sort by Code</option>
+          <option value="comment">Sort by Comment</option>
+          <option value="blank">Sort by Blank</option>
+          <option value="total">Sort by Total</option>
+        </select>
+        <select id="sortOrder" onchange="applySort()">
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
+        </select>
+        <button onclick="clearFilters()">Clear Filters</button>
+      </div>
+      <div class="table-container">
+        <table id="languagesTable">
+          <thead>
+            <tr>
+              <th onclick="sortBy('language')">
+                Language <span class="sort-indicator" id="sort-language"></span>
+              </th>
+              <th onclick="sortBy('files')">
+                Files <span class="sort-indicator" id="sort-files">▼</span>
+              </th>
+              <th onclick="sortBy('code')">
+                Code <span class="sort-indicator" id="sort-code"></span>
+              </th>
+              <th onclick="sortBy('comment')">
+                Comment <span class="sort-indicator" id="sort-comment"></span>
+              </th>
+              <th onclick="sortBy('blank')">
+                Blank <span class="sort-indicator" id="sort-blank"></span>
+              </th>
+              <th onclick="sortBy('total')">
+                Total <span class="sort-indicator" id="sort-total"></span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -408,17 +506,25 @@ export class DashboardWebviewProvider {
       return n.toLocaleString();
     }
 
+    function switchTab(tabName) {
+      // Remove active class from all tabs and contents
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+      // Add active class to selected tab and content
+      document.getElementById('tab-' + tabName).classList.add('active');
+      document.getElementById('content-' + tabName).classList.add('active');
+    }
+
     function applyFilter() {
       currentFilter = document.getElementById('filterInput').value.toLowerCase();
       renderTable();
-      renderChart();
     }
 
     function applySort() {
       currentSortColumn = document.getElementById('sortColumn').value;
       currentSortOrder = document.getElementById('sortOrder').value;
       renderTable();
-      renderChart();
     }
 
     function sortBy(column) {
@@ -431,14 +537,12 @@ export class DashboardWebviewProvider {
       document.getElementById('sortColumn').value = currentSortColumn;
       document.getElementById('sortOrder').value = currentSortOrder;
       renderTable();
-      renderChart();
     }
 
     function clearFilters() {
       currentFilter = '';
       document.getElementById('filterInput').value = '';
       renderTable();
-      renderChart();
     }
 
     function getFilteredAndSortedData() {
@@ -499,25 +603,6 @@ export class DashboardWebviewProvider {
       \`).join('');
     }
 
-    function renderChart() {
-      const data = getFilteredAndSortedData().slice(0, 10); // Top 10
-      const container = document.getElementById('barChart');
-      const maxCode = Math.max(...data.map(l => l.code));
-
-      container.innerHTML = data.map(lang => {
-        const percentage = (lang.code / maxCode * 100).toFixed(1);
-        return \`
-          <div class="bar-row">
-            <div class="bar-label">\${lang.language}</div>
-            <div class="bar-wrapper">
-              <div class="bar-fill" style="width: \${percentage}%"></div>
-              <div class="bar-value">\${formatNumber(lang.code)}</div>
-            </div>
-          </div>
-        \`;
-      }).join('');
-    }
-
     function exportData(format) {
       vscode.postMessage({
         command: 'export',
@@ -525,9 +610,169 @@ export class DashboardWebviewProvider {
       });
     }
 
+    // Files table state
+    let filesCurrentPage = 1;
+    let filesPageSize = 50;
+    let filesCurrentSortColumn = 'code';
+    let filesCurrentSortOrder = 'desc';
+    let filesCurrentFilter = '';
+
+    function getFilteredAndSortedFiles() {
+      let files = [...(currentData.fileResults || [])];
+
+      // Apply filter
+      if (filesCurrentFilter) {
+        files = files.filter(f => f.path.toLowerCase().includes(filesCurrentFilter));
+      }
+
+      // Apply sort
+      files.sort((a, b) => {
+        let comparison = 0;
+        switch (filesCurrentSortColumn) {
+          case 'path':
+            comparison = a.path.localeCompare(b.path);
+            break;
+          case 'code':
+            comparison = a.code - b.code;
+            break;
+          case 'comment':
+            comparison = a.comment - b.comment;
+            break;
+          case 'blank':
+            comparison = a.blank - b.blank;
+            break;
+          case 'total':
+            comparison = a.total - b.total;
+            break;
+        }
+        return filesCurrentSortOrder === 'asc' ? comparison : -comparison;
+      });
+
+      return files;
+    }
+
+    function applyFileFilter() {
+      filesCurrentFilter = document.getElementById('fileFilterInput').value.toLowerCase();
+      filesCurrentPage = 1;
+      renderFilesTable();
+    }
+
+    function applyFileSort() {
+      filesCurrentSortColumn = document.getElementById('fileSortColumn').value;
+      filesCurrentSortOrder = document.getElementById('fileSortOrder').value;
+      renderFilesTable();
+    }
+
+    function sortFilesBy(column) {
+      if (filesCurrentSortColumn === column) {
+        filesCurrentSortOrder = filesCurrentSortOrder === 'desc' ? 'asc' : 'desc';
+      } else {
+        filesCurrentSortColumn = column;
+        filesCurrentSortOrder = 'desc';
+      }
+      document.getElementById('fileSortColumn').value = filesCurrentSortColumn;
+      document.getElementById('fileSortOrder').value = filesCurrentSortOrder;
+      renderFilesTable();
+    }
+
+    function updateFileSortIndicators() {
+      const columns = ['path', 'code', 'comment', 'blank', 'total'];
+      columns.forEach(col => {
+        const indicator = document.getElementById('filesort-' + col);
+        if (indicator) {
+          indicator.textContent = filesCurrentSortColumn === col
+            ? (filesCurrentSortOrder === 'desc' ? '▼' : '▲')
+            : '';
+        }
+      });
+    }
+
+    function renderFilesTable() {
+      const files = getFilteredAndSortedFiles();
+      const tbody = document.getElementById('filesTableBody');
+      const totalPages = Math.ceil(files.length / filesPageSize);
+      filesCurrentPage = Math.max(1, Math.min(filesCurrentPage, totalPages || 1));
+
+      const startIdx = (filesCurrentPage - 1) * filesPageSize;
+      const endIdx = startIdx + filesPageSize;
+      const pageFiles = files.slice(startIdx, endIdx);
+
+      // Update count
+      document.getElementById('filesCount').textContent = \`Showing \${startIdx + 1}-\${Math.min(endIdx, files.length)} of \${files.length} files\`;
+
+      if (files.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No files match your filter</td></tr>';
+      } else {
+        tbody.innerHTML = pageFiles.map(f => {
+          const escapedPathForAttr = f.path.replace(/"/g, '&quot;');
+          return \`
+            <tr>
+              <td class="path-cell">
+                <span class="file-link" title="Click to open: \${f.path}" data-file-path="\${escapedPathForAttr}">\${f.path}</span>
+              </td>
+              <td class="number">\${formatNumber(f.code)}</td>
+              <td class="number">\${formatNumber(f.comment)}</td>
+              <td class="number">\${formatNumber(f.blank)}</td>
+              <td class="number">\${formatNumber(f.total)}</td>
+            </tr>
+          \`;
+        }).join('');
+      }
+
+      // Update pagination
+      document.getElementById('pageInfo').textContent = \`Page \${filesCurrentPage} of \${totalPages || 1}\`;
+      document.getElementById('firstPageBtn').disabled = filesCurrentPage === 1;
+      document.getElementById('prevPageBtn').disabled = filesCurrentPage === 1;
+      document.getElementById('nextPageBtn').disabled = filesCurrentPage >= totalPages;
+      document.getElementById('lastPageBtn').disabled = filesCurrentPage >= totalPages;
+
+      updateFileSortIndicators();
+    }
+
+    function firstFilesPage() {
+      filesCurrentPage = 1;
+      renderFilesTable();
+    }
+
+    function prevFilesPage() {
+      if (filesCurrentPage > 1) {
+        filesCurrentPage--;
+        renderFilesTable();
+      }
+    }
+
+    function nextFilesPage() {
+      const files = getFilteredAndSortedFiles();
+      const totalPages = Math.ceil(files.length / filesPageSize);
+      if (filesCurrentPage < totalPages) {
+        filesCurrentPage++;
+        renderFilesTable();
+      }
+    }
+
+    function lastFilesPage() {
+      const files = getFilteredAndSortedFiles();
+      filesCurrentPage = Math.ceil(files.length / filesPageSize);
+      renderFilesTable();
+    }
+
+    // Event delegation for file link clicks
+    document.addEventListener('click', function(event) {
+      const target = event.target;
+      if (target.classList.contains('file-link')) {
+        const filePath = target.getAttribute('data-file-path');
+        if (filePath) {
+          vscode.postMessage({
+            command: 'openFile',
+            path: filePath
+          });
+        }
+      }
+    });
+
     // Initial render
     renderTable();
-    renderChart();
+    renderFilesTable();
   </script>
 </body>
 </html>`;
@@ -589,6 +834,29 @@ export class DashboardWebviewProvider {
   private handleFilter(_options: FilterOptions): void {
     // Filter is handled in JavaScript, just update the display
     this.updateWebview();
+  }
+
+  /**
+   * Handle open file request
+   */
+  private async handleOpenFile(filePath: string): Promise<void> {
+    try {
+      const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+      if (!workspaceFolder) {
+        vscode.window.showErrorMessage('No workspace folder found');
+        return;
+      }
+
+      // Convert relative path to absolute if needed
+      const absolutePath = filePath.startsWith(workspaceFolder.uri.fsPath)
+        ? filePath
+        : vscode.Uri.joinPath(workspaceFolder.uri, filePath).fsPath;
+
+      const uri = vscode.Uri.file(absolutePath);
+      await vscode.commands.executeCommand('vscode.open', uri);
+    } catch (error) {
+      vscode.window.showErrorMessage(`Failed to open file: ${error}`);
+    }
   }
 
   /**

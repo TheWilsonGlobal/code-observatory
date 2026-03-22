@@ -93,7 +93,8 @@ export class HistoryManager {
       timestamp: new Date(data.timestamp),
       path: data.path,
       summary: data.summary,
-      languages: data.languages
+      languages: data.languages,
+      fileResults: data.fileResults || []
     };
   }
 

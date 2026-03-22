@@ -38,12 +38,12 @@
     "commands": [
       {
         "command": "codeObservatory.countWorkspace",
-        "title": "Count lines in workspace",
+        "title": "Summarize this workspace",
         "category": "Code Observatory"
       },
       {
         "command": "codeObservatory.countDirectory",
-        "title": "Count lines in directory",
+        "title": "Summarize this directory",
         "category": "Code Observatory"
       },
       {
