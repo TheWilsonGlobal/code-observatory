@@ -123,7 +123,8 @@ export class DashboardWebviewProvider {
     }
     .container {
       padding: 20px;
-      max-width: 1200px;
+      width: 100%;
+      max-width: 100%;
       margin: 0 auto;
     }
     .header {
@@ -355,6 +356,56 @@ export class DashboardWebviewProvider {
     .tab-content.active {
       display: block;
     }
+    .top-files-section {
+      margin-top: 30px;
+    }
+    .top-files-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .top-files-header h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--vscode-foreground);
+    }
+    .top-files-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .top-files-table th {
+      background: var(--vscode-editor-inactiveSelectionBackground);
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 500;
+      color: var(--vscode-foreground);
+      border-bottom: 1px solid var(--vscode-panel-border);
+    }
+    .top-files-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--vscode-widget-border);
+      color: var(--vscode-foreground);
+    }
+    .top-files-table tr:hover {
+      background: var(--vscode-editor-inactiveSelectionBackground);
+    }
+    .top-files-table .file-path-cell {
+      max-width: 500px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .top-files-table .file-link {
+      color: var(--vscode-textLink-foreground);
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .top-files-table .file-link:hover {
+      color: var(--vscode-textLink-activeForeground);
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -399,6 +450,27 @@ export class DashboardWebviewProvider {
         <div class="summary-card">
           <div class="label">Total Lines</div>
           <div class="value">${this.formatNumber(result.summary.totalLines)}</div>
+        </div>
+      </div>
+
+      <!-- Top 5 Files Section -->
+      <div class="top-files-section">
+        <div class="top-files-header">
+          <h3>Top 5 Files by Code Lines</h3>
+        </div>
+        <div class="table-container">
+          <table class="top-files-table">
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Code</th>
+                <th>Comment</th>
+                <th>Blank</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="topFilesTableBody"></tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -756,6 +828,37 @@ export class DashboardWebviewProvider {
       renderFilesTable();
     }
 
+    // Render top 5 files in summary tab
+    function renderTopFiles() {
+      const files = [...(currentData.fileResults || [])];
+      // Sort by code lines descending
+      files.sort((a, b) => b.code - a.code);
+      // Get top 5
+      const topFiles = files.slice(0, 5);
+      const tbody = document.getElementById('topFilesTableBody');
+
+      if (topFiles.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No files available</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = topFiles.map((f, index) => {
+        const escapedPathForAttr = f.path.replace(/"/g, '&quot;');
+        const displayPath = f.path.length > 80 ? f.path.substring(0, 80) + '...' : f.path;
+        return \`
+          <tr>
+            <td class="file-path-cell">
+              <span class="file-link" title="\${index + 1}. \${f.path}" data-file-path="\${escapedPathForAttr}">\${index + 1}. \${displayPath}</span>
+            </td>
+            <td class="number">\${formatNumber(f.code)}</td>
+            <td class="number">\${formatNumber(f.comment)}</td>
+            <td class="number">\${formatNumber(f.blank)}</td>
+            <td class="number">\${formatNumber(f.total)}</td>
+          </tr>
+        \`;
+      }).join('');
+    }
+
     // Event delegation for file link clicks
     document.addEventListener('click', function(event) {
       const target = event.target;
@@ -773,6 +876,7 @@ export class DashboardWebviewProvider {
     // Initial render
     renderTable();
     renderFilesTable();
+    renderTopFiles();
   </script>
 </body>
 </html>`;
