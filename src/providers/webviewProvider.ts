@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { CountResult } from '../types';
+import { randomBytes } from 'crypto';
 
 /**
  * Webview provider for Code Observatory dashboard
@@ -112,14 +113,21 @@ export class DashboardWebviewProvider {
       .replace(/\u2028/g, '\\u2028')
       .replace(/\u2029/g, '\\u2029');
 
+    const nonce = this.getNonce();
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <title>Code Observatory Dashboard</title>
   <style>
     * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+    }
     body {
       font-family: var(--vscode-font-family);
       padding: 0;
@@ -128,10 +136,14 @@ export class DashboardWebviewProvider {
       background: var(--vscode-editor-background);
     }
     .container {
-      padding: 20px;
+      padding: 12px 16px;
       width: 100%;
       max-width: 100%;
       margin: 0 auto;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
     .header {
       display: flex;
@@ -155,15 +167,15 @@ export class DashboardWebviewProvider {
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 20px;
-      padding: 10px 14px;
+      margin-top: 16px;
+      padding: 8px 12px;
       border: 1px solid var(--vscode-panel-border);
       border-radius: 6px;
       background: var(--vscode-editor-inactiveSelectionBackground);
     }
     .export-bar-title h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--vscode-foreground);
     }
@@ -188,35 +200,39 @@ export class DashboardWebviewProvider {
     .export-bar button:hover {
       background: var(--vscode-button-hoverBackground);
     }
+    /* Five cards on one row down to narrow panels; they only wrap when a
+       card would fall below its minimum readable width. */
     .summary {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 15px;
-      margin-bottom: 25px;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
     }
     .summary-card {
       background: var(--vscode-editor-background);
       border: 1px solid var(--vscode-panel-border);
       border-radius: 6px;
-      padding: 15px;
+      padding: 8px 10px;
       text-align: center;
     }
     .summary-card .label {
-      font-size: 12px;
+      font-size: 10px;
       color: var(--vscode-descriptionForeground);
-      margin-bottom: 8px;
+      margin-bottom: 2px;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
     }
     .summary-card .value {
-      font-size: 28px;
+      font-size: 20px;
       font-weight: bold;
+      line-height: 1.2;
       color: var(--vscode-foreground);
     }
     .controls {
       display: flex;
-      gap: 10px;
-      margin-bottom: 20px;
+      gap: 8px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
       align-items: center;
     }
@@ -324,9 +340,12 @@ export class DashboardWebviewProvider {
     }
     .files-table-container {
       position: relative;
-      margin-top: 20px;
-      max-height: 600px;
+      margin-top: 0;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 6px;
     }
     .files-table-container table {
       font-size: 12px;
@@ -384,10 +403,11 @@ export class DashboardWebviewProvider {
     .tabs {
       display: flex;
       border-bottom: 1px solid var(--vscode-panel-border);
-      margin-bottom: 20px;
+      margin-bottom: 12px;
+      flex: 0 0 auto;
     }
     .tab {
-      padding: 10px 20px;
+      padding: 7px 18px;
       cursor: pointer;
       border-bottom: 2px solid transparent;
       color: var(--vscode-foreground);
@@ -406,34 +426,41 @@ export class DashboardWebviewProvider {
       display: none;
     }
     .tab-content.active {
-      display: block;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    /* The Files tab stretches its table to fill the viewport; the More tab
+       scrolls its own content and pins the export bar to the bottom. */
+    #content-summary.active {
+      overflow-y: auto;
+    }
+    .files-header,
+    #content-files .controls,
+    .pagination {
+      flex: 0 0 auto;
+    }
+    .export-bar {
+      flex: 0 0 auto;
+      margin-top: auto;
     }
     .types-section {
-      margin-top: 30px;
+      margin-top: 4px;
+      flex: 0 0 auto;
+    }
+    .summary {
+      flex: 0 0 auto;
     }
     .types-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 15px;
+      margin-bottom: 8px;
     }
     .types-header h3 {
       margin: 0;
-      font-size: 16px;
-      color: var(--vscode-foreground);
-    }
-    .types-section {
-      margin-top: 30px;
-    }
-    .types-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 15px;
-    }
-    .types-header h3 {
-      margin: 0;
-      font-size: 16px;
+      font-size: 14px;
       color: var(--vscode-foreground);
     }
   </style>
@@ -441,8 +468,8 @@ export class DashboardWebviewProvider {
 <body>
   <div class="container">
     <div class="tabs">
-      <div class="tab active" onclick="switchTab('files')" id="tab-files">Files</div>
-      <div class="tab" onclick="switchTab('summary')" id="tab-summary">More</div>
+      <div class="tab active" data-action="switchTab" data-arg="files" id="tab-files">Files</div>
+      <div class="tab" data-action="switchTab" data-arg="summary" id="tab-summary">More</div>
     </div>
 
     <!-- Summary Tab -->
@@ -470,25 +497,13 @@ export class DashboardWebviewProvider {
         </div>
       </div>
 
-      <div class="export-bar">
-        <div class="export-bar-title">
-          <h1>Code Observatory Dashboard</h1>
-          <div class="timestamp">Generated: ${new Date(result.timestamp).toLocaleString()}</div>
-        </div>
-        <div class="export-bar-actions">
-          <button onclick="exportData('markdown')">Export MD</button>
-          <button onclick="exportData('json')">Export JSON</button>
-          <button onclick="exportData('csv')">Export CSV</button>
-        </div>
-      </div>
-
       <div class="types-section">
         <div class="types-header">
           <h3>Types</h3>
         </div>
       <div class="controls">
-        <input type="text" id="filterInput" placeholder="Filter by language name..." oninput="applyFilter()">
-        <select id="sortColumn" onchange="applySort()">
+        <input type="text" id="filterInput" placeholder="Filter by language name..." data-action="filter">
+        <select id="sortColumn" data-action="sort">
           <option value="language">Sort by Language</option>
           <option value="files" selected>Sort by Files</option>
           <option value="code">Sort by Code</option>
@@ -496,32 +511,32 @@ export class DashboardWebviewProvider {
           <option value="blank">Sort by Blank</option>
           <option value="total">Sort by Total</option>
         </select>
-        <select id="sortOrder" onchange="applySort()">
+        <select id="sortOrder" data-action="sort">
           <option value="desc">Descending</option>
           <option value="asc">Ascending</option>
         </select>
-        <button onclick="clearFilters()">Clear Filters</button>
+        <button data-action="clearFilters">Clear Filters</button>
       </div>
       <div class="table-container">
         <table id="languagesTable">
           <thead>
             <tr>
-              <th onclick="sortBy('language')">
+              <th data-action="sortBy" data-arg="language">
                 Language <span class="sort-indicator" id="sort-language"></span>
               </th>
-              <th onclick="sortBy('files')">
+              <th data-action="sortBy" data-arg="files">
                 Files <span class="sort-indicator" id="sort-files">▼</span>
               </th>
-              <th onclick="sortBy('code')">
+              <th data-action="sortBy" data-arg="code">
                 Code <span class="sort-indicator" id="sort-code"></span>
               </th>
-              <th onclick="sortBy('comment')">
+              <th data-action="sortBy" data-arg="comment">
                 Comment <span class="sort-indicator" id="sort-comment"></span>
               </th>
-              <th onclick="sortBy('blank')">
+              <th data-action="sortBy" data-arg="blank">
                 Blank <span class="sort-indicator" id="sort-blank"></span>
               </th>
-              <th onclick="sortBy('total')">
+              <th data-action="sortBy" data-arg="total">
                 Total <span class="sort-indicator" id="sort-total"></span>
               </th>
             </tr>
@@ -530,6 +545,18 @@ export class DashboardWebviewProvider {
           </tbody>
         </table>
       </div>
+      </div>
+
+      <div class="export-bar">
+        <div class="export-bar-title">
+          <h1>Code Observatory Dashboard</h1>
+          <div class="timestamp">Generated: ${new Date(result.timestamp).toLocaleString()}</div>
+        </div>
+        <div class="export-bar-actions">
+          <button data-action="export" data-arg="markdown">Export MD</button>
+          <button data-action="export" data-arg="json">Export JSON</button>
+          <button data-action="export" data-arg="csv">Export CSV</button>
+        </div>
       </div>
     </div>
 
@@ -540,15 +567,15 @@ export class DashboardWebviewProvider {
         <span class="files-count" id="filesCount"></span>
       </div>
       <div class="controls" style="margin-bottom: 10px;">
-        <input type="text" id="fileFilterInput" placeholder="Filter by file name..." oninput="applyFileFilter()">
-        <select id="fileSortColumn" onchange="applyFileSort()">
+        <input type="text" id="fileFilterInput" placeholder="Filter by file name..." data-action="fileFilter">
+        <select id="fileSortColumn" data-action="fileSort">
           <option value="path">Sort by Path</option>
           <option value="code" selected>Sort by Code</option>
           <option value="comment">Sort by Comment</option>
           <option value="blank">Sort by Blank</option>
           <option value="total">Sort by Total</option>
         </select>
-        <select id="fileSortOrder" onchange="applyFileSort()">
+        <select id="fileSortOrder" data-action="fileSort">
           <option value="desc">Descending</option>
           <option value="asc">Ascending</option>
         </select>
@@ -557,29 +584,29 @@ export class DashboardWebviewProvider {
         <table id="filesTable">
           <thead>
             <tr>
-              <th onclick="sortFilesBy('path')">Path <span class="sort-indicator" id="filesort-path"></span></th>
-              <th onclick="sortFilesBy('code')">Code <span class="sort-indicator" id="filesort-code">▼</span></th>
-              <th onclick="sortFilesBy('comment')">Comment <span class="sort-indicator" id="filesort-comment"></span></th>
-              <th onclick="sortFilesBy('blank')">Blank <span class="sort-indicator" id="filesort-blank"></span></th>
-              <th onclick="sortFilesBy('total')">Total <span class="sort-indicator" id="filesort-total"></span></th>
+              <th data-action="sortFilesBy" data-arg="path">Path <span class="sort-indicator" id="filesort-path"></span></th>
+              <th data-action="sortFilesBy" data-arg="code">Code <span class="sort-indicator" id="filesort-code">▼</span></th>
+              <th data-action="sortFilesBy" data-arg="comment">Comment <span class="sort-indicator" id="filesort-comment"></span></th>
+              <th data-action="sortFilesBy" data-arg="blank">Blank <span class="sort-indicator" id="filesort-blank"></span></th>
+              <th data-action="sortFilesBy" data-arg="total">Total <span class="sort-indicator" id="filesort-total"></span></th>
             </tr>
           </thead>
           <tbody id="filesTableBody"></tbody>
         </table>
       </div>
       <div class="pagination">
-        <button onclick="firstFilesPage()" id="firstPageBtn">&laquo; First</button>
-        <button onclick="prevFilesPage()" id="prevPageBtn">&lsaquo; Prev</button>
+        <button data-action="page" data-arg="first" id="firstPageBtn">&laquo; First</button>
+        <button data-action="page" data-arg="prev" id="prevPageBtn">&lsaquo; Prev</button>
         <span class="page-info" id="pageInfo">Page 1 of 1</span>
-        <button onclick="nextFilesPage()" id="nextPageBtn">Next &rsaquo;</button>
-        <button onclick="lastFilesPage()" id="lastPageBtn">Last &raquo;</button>
+        <button data-action="page" data-arg="next" id="nextPageBtn">Next &rsaquo;</button>
+        <button data-action="page" data-arg="last" id="lastPageBtn">Last &raquo;</button>
       </div>
     </div>
 
     <!-- Language Tab -->
   </div>
 
-  <script>
+  <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
     let currentData = ${safeJson};
     let currentSortColumn = 'files';
@@ -852,21 +879,64 @@ export class DashboardWebviewProvider {
       renderFilesTable();
     }
 
-    // Render top 5 files in summary tab
+    // Event delegation. A strict CSP forbids inline handlers, so every
+    // interactive element declares data-action/data-arg and is dispatched here.
+    const clickActions = {
+      switchTab: arg => switchTab(arg),
+      export: arg => exportData(arg),
+      sortBy: arg => sortBy(arg),
+      sortFilesBy: arg => sortFilesBy(arg),
+      clearFilters: () => clearFilters(),
+      page: arg => {
+        if (arg === 'first') { firstFilesPage(); }
+        else if (arg === 'prev') { prevFilesPage(); }
+        else if (arg === 'next') { nextFilesPage(); }
+        else if (arg === 'last') { lastFilesPage(); }
+      }
+    };
 
-    // Event delegation for file link clicks
+    const inputActions = {
+      filter: () => applyFilter(),
+      fileFilter: () => applyFileFilter(),
+      sort: () => applySort(),
+      fileSort: () => applyFileSort()
+    };
+
     document.addEventListener('click', function(event) {
       const target = event.target;
+
       if (target.classList.contains('file-link')) {
         const filePath = target.getAttribute('data-file-path');
         if (filePath) {
-          vscode.postMessage({
-            command: 'openFile',
-            path: filePath
-          });
+          vscode.postMessage({ command: 'openFile', path: filePath });
         }
+        return;
+      }
+
+      // Walk up so a click on a <span> inside a <th> still resolves.
+      const el = target.closest('[data-action]');
+      if (!el) {
+        return;
+      }
+      const handler = clickActions[el.getAttribute('data-action')];
+      if (handler) {
+        handler(el.getAttribute('data-arg'));
       }
     });
+
+    function handleInputEvent(event) {
+      const el = event.target.closest('[data-action]');
+      if (!el) {
+        return;
+      }
+      const handler = inputActions[el.getAttribute('data-action')];
+      if (handler) {
+        handler();
+      }
+    }
+
+    document.addEventListener('input', handleInputEvent);
+    document.addEventListener('change', handleInputEvent);
 
     // Initial render
     renderTable();
@@ -874,6 +944,13 @@ export class DashboardWebviewProvider {
   </script>
 </body>
 </html>`;
+  }
+
+  /**
+   * Generate a cryptographically random nonce for the webview CSP.
+   */
+  private getNonce(): string {
+    return randomBytes(16).toString('base64');
   }
 
   /**
