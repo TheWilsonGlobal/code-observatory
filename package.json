@@ -15,6 +15,7 @@
   "bugs": {
     "url": "https://github.com/your-username/code-observatory/issues"
   },
+  "packageManager": "pnpm@10.29.2",
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -185,6 +186,7 @@
         },
         "codeObservatory.maxHistorySize": {
           "type": "number",
+          "minimum": 1,
           "default": 50,
           "description": "Maximum number of history entries to keep."
         },
@@ -207,21 +209,21 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "pnpm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile",
+    "pretest": "pnpm run compile",
     "lint": "eslint src --ext ts",
     "lint:fix": "eslint src --ext ts --fix",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
-    "test": "npm run test:unit && npm run test:integration",
+    "test": "pnpm run test:unit && pnpm run test:integration",
     "test:unit": "mocha out/test/suite/unit/**/*.test.js --ui tdd --timeout 10000",
     "test:integration": "mocha out/test/suite/integration/**/*.test.js --ui tdd --timeout 10000",
     "test:vscode": "node ./out/test/runTest.js",
     "typecheck": "tsc --noEmit",
     "package": "vsce package",
-    "ci": "npm run typecheck && npm run lint && npm run test"
+    "ci": "pnpm run typecheck && pnpm run lint && pnpm run test"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
@@ -232,6 +234,7 @@
     "@vscode/test-electron": "^2.5.2",
     "@vscode/vsce": "^3.7.1",
     "eslint": "^8.41.0",
+    "eslint-config-prettier": "^10.1.8",
     "glob": "^13.0.3",
     "mocha": "^11.7.5",
     "prettier": "^3.0.0",

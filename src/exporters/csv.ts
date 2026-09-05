@@ -10,8 +10,13 @@ import { sortLanguageStats } from '../core/counter';
 function escapeCSV(value: string): string {
   // Escape quotes by doubling them
   const escaped = value.replace(/"/g, '""');
-  // Wrap in quotes if contains comma, quote, or newline
-  if (escaped.includes(',') || escaped.includes('"') || escaped.includes('\n')) {
+  // Wrap in quotes if contains comma, quote, or a line break (LF or bare CR)
+  if (
+    escaped.includes(',') ||
+    escaped.includes('"') ||
+    escaped.includes('\n') ||
+    escaped.includes('\r')
+  ) {
     return `"${escaped}"`;
   }
   return escaped;

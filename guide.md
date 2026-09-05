@@ -7,7 +7,7 @@ This guide explains how to load and test the `code-observatory` extension from y
 ### Prerequisites
 
 - VS Code installed
-- Node.js and npm installed (run `node --version` and `npm --version` to verify)
+- Node.js and pnpm installed (run `node --version` and `pnpm --version` to verify)
 - The extension source code at `C:\Git\WLS-xMisc\code-observatory`
 
 ### Step 1: Install Dependencies
@@ -16,19 +16,19 @@ Open a terminal/command prompt in the extension directory and run:
 
 ```bash
 cd C:\Git\WLS-xMisc\code-observatory
-npm install
+pnpm install
 ```
 
 ### Step 2: Build the Extension
 
 ```bash
-npm run compile
+pnpm run compile
 ```
 
 or
 
 ```bash
-npm run watch
+pnpm run watch
 ```
 
 (The `watch` command will automatically recompile when you make changes)
@@ -48,7 +48,7 @@ There are two ways to load the extension:
 
 1. Build the extension package:
    ```bash
-   npm run package
+   pnpm run package
    ```
 
 2. Install the packed extension:
@@ -82,10 +82,10 @@ In the Extension Development Host window:
 
 | Command | Description |
 |---------|-------------|
-| `npm run compile` | Compile TypeScript to JavaScript |
-| `npm run watch` | Watch for changes and auto-compile |
-| `npm run lint` | Run ESLint to check code quality |
-| `npm run package` | Create a .vsix package for distribution |
+| `pnpm run compile` | Compile TypeScript to JavaScript |
+| `pnpm run watch` | Watch for changes and auto-compile |
+| `pnpm run lint` | Run ESLint to check code quality |
+| `pnpm run package` | Create a .vsix package for distribution |
 | `F5` | Launch Extension Development Host |
 
 ### Reloading the Extension
@@ -103,12 +103,12 @@ After making changes:
 ### Troubleshooting
 
 **Extension doesn't appear:**
-- Make sure you've run `npm install` and `npm run compile`
+- Make sure you've run `pnpm install` and `pnpm run compile`
 - Check the Output panel for any error messages
 
 **Changes not reflected:**
-- Run `npm run compile` again
+- Run `pnpm run compile` again
 - Reload the Extension Development Host window
 
 **TypeScript errors:**
-- Ensure `@types/node` and other dependencies are installed via `npm install`
+- Ensure `@types/node` and other dependencies are installed via `pnpm install`

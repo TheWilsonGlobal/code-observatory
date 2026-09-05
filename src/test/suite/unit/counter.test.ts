@@ -10,7 +10,6 @@ import {
 import { FileCountResult, LanguageStats } from '../../../types';
 
 suite('Counter Unit Tests', () => {
-
   suite('getLanguageId', () => {
     test('should return correct language for JavaScript file', () => {
       const language = getLanguageId('/path/to/file.js', new Set<string>());

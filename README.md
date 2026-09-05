@@ -168,18 +168,18 @@ git clone https://github.com/your-username/code-observatory.git
 cd code-observatory
 
 # Install dependencies
-npm install
+pnpm install
 
 # Run in development
 # Press F5 in VS Code or run:
-npm run watch
+pnpm run watch
 ```
 
 ## Code Quality
 
 This project uses:
-- **ESLint** - `npm run lint` / `npm run lint:fix`
-- **Prettier** - `npm run format` / `npm run format:check`
+- **ESLint** - `pnpm run lint` / `pnpm run lint:fix`
+- **Prettier** - `pnpm run format` / `pnpm run format:check`
 - **TypeScript** - Strict mode enabled
 
 ## License

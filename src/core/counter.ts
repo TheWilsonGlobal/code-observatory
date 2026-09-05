@@ -216,8 +216,15 @@ function getCommentPatterns(languageId: string): CommentPatterns {
  * Count lines in a single file
  */
 export function countLinesInFile(filePath: string, languageId: string): FileCountResult {
-  const content = fs.readFileSync(filePath, 'utf8');
+  // Strip a leading UTF-8 BOM so it does not leak into the first line's content
+  const content = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
   const lines = content.split(/\r?\n/);
+
+  // A newline-terminated file yields a trailing '' element that is not a real line.
+  // Drop exactly one so files ending in genuine blank lines keep them.
+  if (lines.length > 0 && lines[lines.length - 1] === '') {
+    lines.pop();
+  }
 
   let code = 0;
   let comment = 0;
@@ -260,6 +267,7 @@ export function countLinesInFile(filePath: string, languageId: string): FileCoun
     }
 
     // Check for multi-line comment start
+    let handled = false;
     for (let i = 0; i < multiLinePatterns.length; i++) {
       const pattern = multiLinePatterns[i];
       if (trimmed.startsWith(pattern.start)) {
@@ -277,12 +285,14 @@ export function countLinesInFile(filePath: string, languageId: string): FileCoun
             code++;
           }
         }
-        continue;
+        // This line is fully accounted for; stop scanning patterns and
+        // advance to the next line rather than falling through to the code branch.
+        handled = true;
+        break;
       }
     }
 
-    // If still in multi-line comment, we already handled it
-    if (inMultiLineComment) {
+    if (handled) {
       continue;
     }
 

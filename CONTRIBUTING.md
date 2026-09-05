@@ -54,7 +54,7 @@ We accept pull requests for:
 ### Prerequisites
 
 - Node.js (v18 or later)
-- npm or yarn
+- pnpm
 - Git
 - Visual Studio Code
 
@@ -68,7 +68,7 @@ We accept pull requests for:
 
 2. **Install dependencies**:
    ```bash
-   npm install
+   pnpm install
    ```
 
 3. **Open in VS Code**:
@@ -78,7 +78,7 @@ We accept pull requests for:
 
 4. **Build and run**:
    - Press F5 to launch Extension Development Host
-   - Or run `npm run watch` in a terminal
+   - Or run `pnpm run watch` in a terminal
 
 ## Development Workflow
 
@@ -132,10 +132,10 @@ We use ESLint and Prettier for consistent formatting:
 
 ```bash
 # Run linter
-npm run lint
+pnpm run lint
 
 # Run Prettier
-npx prettier --write "src/**/*.ts"
+pnpm run format
 ```
 
 ### Documentation

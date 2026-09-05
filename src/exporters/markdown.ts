@@ -5,6 +5,27 @@ import { CountResult } from '../types';
 import { sortLanguageStats } from '../core/counter';
 
 /**
+ * Escape a value placed inside a markdown table cell.
+ * A bare `|` would otherwise open extra cells and corrupt the row.
+ */
+function escapeTableCell(value: string): string {
+  return value.replace(/\|/g, '\\|');
+}
+
+/**
+ * Render a value inside a backtick code span.
+ * A backtick in the value would otherwise terminate the span early, so the
+ * fence is widened past the longest run of backticks the value contains and
+ * padded with spaces per the CommonMark code-span rules.
+ */
+function codeSpan(value: string): string {
+  const longestRun = (value.match(/`+/g) || []).reduce((max, run) => Math.max(max, run.length), 0);
+  const fence = '`'.repeat(longestRun + 1);
+  const padding = value.startsWith('`') || value.endsWith('`') ? ' ' : '';
+  return `${fence}${padding}${value}${padding}${fence}`;
+}
+
+/**
  * Generate markdown report for count results
  */
 export function generateMarkdownReport(
@@ -29,7 +50,7 @@ export function generateMarkdownReport(
   let markdown = `# Code Observatory Report
 
 **Generated:** ${formattedTime}
-**Path:** \`${result.path}\`
+**Path:** ${codeSpan(result.path)}
 
 ## Summary
 
@@ -46,7 +67,7 @@ export function generateMarkdownReport(
 `;
 
   for (const lang of languages) {
-    markdown += `| ${lang.language} | ${formatNumber(lang.files)} | ${formatNumber(lang.code)} | ${formatNumber(lang.comment)} | ${formatNumber(lang.blank)} | ${formatNumber(lang.total)} |\n`;
+    markdown += `| ${escapeTableCell(lang.language)} | ${formatNumber(lang.files)} | ${formatNumber(lang.code)} | ${formatNumber(lang.comment)} | ${formatNumber(lang.blank)} | ${formatNumber(lang.total)} |\n`;
   }
 
   return markdown;
@@ -144,7 +165,7 @@ export function generateDiffMarkdownReport(
     const filesChange = lang.files - beforeFiles;
     const codeChange = lang.code - beforeCode;
 
-    markdown += `| ${lang.language} | ${formatNumber(beforeFiles)} | ${formatNumber(lang.files)} | ${formatDiff(filesChange)} | ${formatNumber(beforeCode)} | ${formatNumber(lang.code)} | ${formatDiff(codeChange)} |\n`;
+    markdown += `| ${escapeTableCell(lang.language)} | ${formatNumber(beforeFiles)} | ${formatNumber(lang.files)} | ${formatDiff(filesChange)} | ${formatNumber(beforeCode)} | ${formatNumber(lang.code)} | ${formatDiff(codeChange)} |\n`;
   }
 
   return markdown;
