@@ -89,7 +89,7 @@ export function activate(context: vscode.ExtensionContext): void {
           cancellable: true
         },
         async (progress, token) => {
-          const { countWorkspace } = await import('./core/fileScanner');
+          const { countWorkspace } = await import('./core/fileScanner.js');
           const result = await countWorkspace(config, progress, token);
           lastResult = result;
           return result;
@@ -145,7 +145,7 @@ export function activate(context: vscode.ExtensionContext): void {
           cancellable: true
         },
         async (progress, token) => {
-          const { countDirectory } = await import('./core/fileScanner');
+          const { countDirectory } = await import('./core/fileScanner.js');
           const result = await countDirectory(targetPath, config, progress, token);
           lastResult = result;
           return result;
@@ -307,7 +307,7 @@ export function activate(context: vscode.ExtensionContext): void {
         const config = getConfig();
         const outputPath = `${workspaceFolder.uri.fsPath}/${config.outputDirectory}/comparison.md`;
 
-        const { exportDiffToMarkdown } = await import('./exporters/markdown');
+        const { exportDiffToMarkdown } = await import('./exporters/markdown.js');
         await exportDiffToMarkdown(comparison.before, comparison.after, outputPath);
       }
     })

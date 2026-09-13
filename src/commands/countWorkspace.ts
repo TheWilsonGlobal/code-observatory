@@ -82,13 +82,13 @@ async function handleExport(result: CountResult, config: ExtensionConfig): Promi
 
   // Import and call appropriate exporter
   if (format === 'Markdown') {
-    const { exportToMarkdown } = await import('../exporters/markdown');
+    const { exportToMarkdown } = await import('../exporters/markdown.js');
     await exportToMarkdown(result, outputPath);
   } else if (format === 'JSON') {
-    const { exportToJSON } = await import('../exporters/json');
+    const { exportToJSON } = await import('../exporters/json.js');
     await exportToJSON(result, outputPath);
   } else if (format === 'CSV') {
-    const { exportToCSV } = await import('../exporters/csv');
+    const { exportToCSV } = await import('../exporters/csv.js');
     await exportToCSV(result, outputPath);
   }
 }

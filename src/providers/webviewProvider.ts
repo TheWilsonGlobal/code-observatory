@@ -984,13 +984,13 @@ export class DashboardWebviewProvider {
 
     // Import and call appropriate exporter
     if (format === 'markdown') {
-      const { exportToMarkdown } = await import('../exporters/markdown');
+      const { exportToMarkdown } = await import('../exporters/markdown.js');
       await exportToMarkdown(result, outputPath.fsPath);
     } else if (format === 'json') {
-      const { exportToJSON } = await import('../exporters/json');
+      const { exportToJSON } = await import('../exporters/json.js');
       await exportToJSON(result, outputPath.fsPath);
     } else if (format === 'csv') {
-      const { exportToCSV } = await import('../exporters/csv');
+      const { exportToCSV } = await import('../exporters/csv.js');
       await exportToCSV(result, outputPath.fsPath);
     }
   }
