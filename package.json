@@ -2,7 +2,7 @@
   "name": "code-observatory",
   "displayName": "Code Observatory",
   "description": "Analyze and visualize code statistics with sorting, filtering, and multiple export formats",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "your-publisher-name",
   "author": {
     "name": "Your Name"
