@@ -323,6 +323,13 @@ export class DashboardWebviewProvider {
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
+    th.number {
+      text-align: right;
+    }
+    /* Keep the sort arrow tucked against the label when it hangs off the right edge. */
+    th.number .sort-indicator {
+      margin-left: 4px;
+    }
     .empty-state {
       text-align: center;
       padding: 40px;
@@ -524,19 +531,19 @@ export class DashboardWebviewProvider {
               <th data-action="sortBy" data-arg="language">
                 Language <span class="sort-indicator" id="sort-language"></span>
               </th>
-              <th data-action="sortBy" data-arg="files">
+              <th class="number" data-action="sortBy" data-arg="files">
                 Files <span class="sort-indicator" id="sort-files">▼</span>
               </th>
-              <th data-action="sortBy" data-arg="code">
+              <th class="number" data-action="sortBy" data-arg="code">
                 Code <span class="sort-indicator" id="sort-code"></span>
               </th>
-              <th data-action="sortBy" data-arg="comment">
+              <th class="number" data-action="sortBy" data-arg="comment">
                 Comment <span class="sort-indicator" id="sort-comment"></span>
               </th>
-              <th data-action="sortBy" data-arg="blank">
+              <th class="number" data-action="sortBy" data-arg="blank">
                 Blank <span class="sort-indicator" id="sort-blank"></span>
               </th>
-              <th data-action="sortBy" data-arg="total">
+              <th class="number" data-action="sortBy" data-arg="total">
                 Total <span class="sort-indicator" id="sort-total"></span>
               </th>
             </tr>
@@ -568,6 +575,9 @@ export class DashboardWebviewProvider {
       </div>
       <div class="controls" style="margin-bottom: 10px;">
         <input type="text" id="fileFilterInput" placeholder="Filter by file name..." data-action="fileFilter">
+        <select id="fileLanguageFilter" data-action="fileFilter">
+          <option value="">All Languages</option>
+        </select>
         <select id="fileSortColumn" data-action="fileSort">
           <option value="path">Sort by Path</option>
           <option value="code" selected>Sort by Code</option>
@@ -579,16 +589,17 @@ export class DashboardWebviewProvider {
           <option value="desc">Descending</option>
           <option value="asc">Ascending</option>
         </select>
+        <button data-action="clearFileFilters">Clear Filters</button>
       </div>
       <div class="files-table-container">
         <table id="filesTable">
           <thead>
             <tr>
               <th data-action="sortFilesBy" data-arg="path">Path <span class="sort-indicator" id="filesort-path"></span></th>
-              <th data-action="sortFilesBy" data-arg="code">Code <span class="sort-indicator" id="filesort-code">▼</span></th>
-              <th data-action="sortFilesBy" data-arg="comment">Comment <span class="sort-indicator" id="filesort-comment"></span></th>
-              <th data-action="sortFilesBy" data-arg="blank">Blank <span class="sort-indicator" id="filesort-blank"></span></th>
-              <th data-action="sortFilesBy" data-arg="total">Total <span class="sort-indicator" id="filesort-total"></span></th>
+              <th class="number" data-action="sortFilesBy" data-arg="code">Code <span class="sort-indicator" id="filesort-code">▼</span></th>
+              <th class="number" data-action="sortFilesBy" data-arg="comment">Comment <span class="sort-indicator" id="filesort-comment"></span></th>
+              <th class="number" data-action="sortFilesBy" data-arg="blank">Blank <span class="sort-indicator" id="filesort-blank"></span></th>
+              <th class="number" data-action="sortFilesBy" data-arg="total">Total <span class="sort-indicator" id="filesort-total"></span></th>
             </tr>
           </thead>
           <tbody id="filesTableBody"></tbody>
@@ -739,6 +750,7 @@ export class DashboardWebviewProvider {
     let filesCurrentSortColumn = 'code';
     let filesCurrentSortOrder = 'desc';
     let filesCurrentFilter = '';
+    let filesCurrentLanguage = '';
 
     function getFilteredAndSortedFiles() {
       let files = [...(currentData.fileResults || [])];
@@ -746,6 +758,11 @@ export class DashboardWebviewProvider {
       // Apply filter
       if (filesCurrentFilter) {
         files = files.filter(f => f.path.toLowerCase().includes(filesCurrentFilter));
+      }
+
+      // Apply language filter
+      if (filesCurrentLanguage) {
+        files = files.filter(f => (f.languageId || '') === filesCurrentLanguage);
       }
 
       // Apply sort
@@ -776,8 +793,48 @@ export class DashboardWebviewProvider {
 
     function applyFileFilter() {
       filesCurrentFilter = document.getElementById('fileFilterInput').value.toLowerCase();
+      filesCurrentLanguage = document.getElementById('fileLanguageFilter').value;
       filesCurrentPage = 1;
       renderFilesTable();
+    }
+
+    function clearFileFilters() {
+      filesCurrentFilter = '';
+      filesCurrentLanguage = '';
+      document.getElementById('fileFilterInput').value = '';
+      document.getElementById('fileLanguageFilter').value = '';
+      filesCurrentPage = 1;
+      renderFilesTable();
+    }
+
+    /**
+     * Rebuild the language dropdown from the languages actually present in the
+     * file results. Preserves the current selection when that language survives
+     * a data refresh; otherwise falls back to "All Languages".
+     */
+    function populateFileLanguageFilter() {
+      const select = document.getElementById('fileLanguageFilter');
+      if (!select) {
+        return;
+      }
+
+      const languages = [...new Set(
+        (currentData.fileResults || [])
+          .map(f => f.languageId)
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b));
+
+      if (filesCurrentLanguage && !languages.includes(filesCurrentLanguage)) {
+        filesCurrentLanguage = '';
+      }
+
+      select.innerHTML = '<option value="">All Languages</option>' +
+        languages.map(lang => {
+          const escaped = escapeHtml(lang);
+          return \`<option value="\${escaped}">\${escaped}</option>\`;
+        }).join('');
+
+      select.value = filesCurrentLanguage;
     }
 
     function applyFileSort() {
@@ -887,6 +944,7 @@ export class DashboardWebviewProvider {
       sortBy: arg => sortBy(arg),
       sortFilesBy: arg => sortFilesBy(arg),
       clearFilters: () => clearFilters(),
+      clearFileFilters: () => clearFileFilters(),
       page: arg => {
         if (arg === 'first') { firstFilesPage(); }
         else if (arg === 'prev') { prevFilesPage(); }
@@ -940,6 +998,7 @@ export class DashboardWebviewProvider {
 
     // Initial render
     renderTable();
+    populateFileLanguageFilter();
     renderFilesTable();
   </script>
 </body>
