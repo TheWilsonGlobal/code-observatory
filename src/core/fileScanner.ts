@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { getLanguageId, countLinesInFile, createCountResult } from './counter';
 import { ExtensionConfig, CountResult, FileCountResult } from '../types';
+import { matchesGlob, matchesExcludeGlob, isIgnoredByRules, toRelativePath } from './globMatcher';
 
 /**
  * Parse gitignore file and return ignore patterns
@@ -28,58 +29,6 @@ function parseGitignore(gitignorePath: string): string[] {
 }
 
 /**
- * Check if a file path matches any ignore pattern
- */
-function matchesIgnorePattern(
-  filePath: string,
-  ignorePatterns: string[],
-  basePath: string
-): boolean {
-  const relativePath = path.relative(basePath, filePath).replace(/\\/g, '/');
-
-  for (const pattern of ignorePatterns) {
-    // Handle common patterns first
-    if (pattern === '**' || pattern === '**/*' || pattern === '*') {
-      return true; // Exclude everything
-    }
-
-    // Convert gitignore pattern to regex
-    let regexPattern = pattern
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*\//g, '(?:[^/]*/)*')
-      .replace(/\*/g, '[^/]*')
-      .replace(/\?/g, '.');
-
-    // Handle directory patterns (ending with /)
-    if (pattern.endsWith('/')) {
-      regexPattern += '.*';
-    }
-
-    // Handle patterns starting with / (anchor to beginning)
-    if (pattern.startsWith('/')) {
-      regexPattern = '^' + regexPattern.slice(1);
-    } else {
-      // Pattern can match at any level
-      regexPattern = '(?:^|/)' + regexPattern;
-    }
-
-    // Anchor to end
-    regexPattern += '$';
-
-    try {
-      const regex = new RegExp(regexPattern);
-      if (regex.test(relativePath)) {
-        return true;
-      }
-    } catch (e) {
-      // Invalid regex, skip this pattern
-    }
-  }
-
-  return false;
-}
-
-/**
  * Check if a file should be excluded based on configuration
  */
 function shouldExcludeFile(
@@ -88,7 +37,7 @@ function shouldExcludeFile(
   config: ExtensionConfig,
   gitignorePatterns: string[]
 ): boolean {
-  const relativePath = path.relative(basePath, filePath).replace(/\\/g, '/');
+  const relativePath = toRelativePath(filePath, basePath);
 
   // Check include patterns first - files must match at least one include pattern
   const isIncluded = config.include.some(pattern => {
@@ -97,23 +46,7 @@ function shouldExcludeFile(
       return true; // Match everything
     }
 
-    // Convert glob pattern to regex
-    let regexPattern = pattern
-      // Escape regex special characters except * and ?
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      // Convert **/ to (?:[^/]*/)*
-      .replace(/\*\//g, '(?:[^/]*/)*')
-      // Convert * to [^/]*
-      .replace(/\*/g, '[^/]*')
-      // Convert ? to .
-      .replace(/\?/g, '.');
-    // Anchor to match full path
-    regexPattern = `^${regexPattern}$`;
-    try {
-      return new RegExp(regexPattern).test(relativePath);
-    } catch {
-      return false;
-    }
+    return matchesGlob(relativePath, pattern);
   });
 
   if (!isIncluded) {
@@ -127,17 +60,9 @@ function shouldExcludeFile(
       return true; // Exclude everything
     }
 
-    let regexPattern = pattern
-      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-      .replace(/\*\//g, '(?:[^/]*/)*')
-      .replace(/\*/g, '[^/]*')
-      .replace(/\?/g, '.');
-    regexPattern = `^${regexPattern}$`;
-    try {
-      return new RegExp(regexPattern).test(relativePath);
-    } catch {
-      return false;
-    }
+    // A directory pattern must also match the directory itself, so the walker
+    // can prune the whole subtree instead of descending and testing each file.
+    return matchesExcludeGlob(relativePath, pattern);
   });
 
   if (isExcluded) {
@@ -146,7 +71,7 @@ function shouldExcludeFile(
 
   // Check gitignore patterns
   if (config.useGitignore && gitignorePatterns.length > 0) {
-    if (matchesIgnorePattern(filePath, gitignorePatterns, basePath)) {
+    if (isIgnoredByRules(relativePath, gitignorePatterns)) {
       return true;
     }
   }
